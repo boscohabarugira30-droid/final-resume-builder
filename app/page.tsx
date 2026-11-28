@@ -1,6 +1,6 @@
 // @ts-nocheck
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
 import {
   Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera, Palette,
   Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin, Globe,
