@@ -3,12 +3,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera, Palette,
-  Linkedin, FileText, ChevronRight, ChevronDown, MapPin, Globe, Star, Trophy,
-  User as UserIcon, CheckCircle, AlertCircle, Search, PenTool, BarChart2, X,
-  Loader, Download, Save, FolderOpen, Moon, Sun, Plus, Trash2, Clock,
-  SpellCheck, Wand2, ExternalLink, Bold, Italic, List, GripVertical, QrCode,
-  Briefcase, Undo2, Redo2, Upload, Type, Sliders, ShieldCheck, Layers,
-  FileDown, BookOpen, Target, Check, Copy, Eye, CreditCard
+  Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin, Globe,
+  User as UserIcon, CheckCircle, Search, PenTool, X, Loader, Download, Save,
+  FolderOpen, Moon, Sun, Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink,
+  Bold, Italic, List, GripVertical, QrCode, Undo2, Redo2, Type, Sliders,
+  FileDown, BookOpen, Target, Check, Copy, CreditCard, GraduationCap, Shield,
+  Database, Code2, Cloud, Cpu, Send
 } from "lucide-react";
 
 // ─── Central Brand & Future Monetization Config (Ready for .com Rebrand) ──────
@@ -19,7 +19,7 @@ const PLATFORM_CONFIG = {
   domainPlaceholder: "boscoresume.com",
   contactEmail: "boscohabarugira30@gmail.com",
   linkedinUrl: "https://linkedin.com/in/bosco-habarugira",
-  plansEnabled: false, // Flip to true when enabling paid tiers later
+  plansEnabled: false,
   plans: [
     { id: "starter", name: "Starter (Current)", price: "Free", note: "Core editor, templates, PDF, DOCX, TXT & JSON" },
     { id: "pro", name: "Pro Career (Planned)", price: "Coming Soon", note: "Cloud sync, portfolio hosting & expanded AI tools" },
@@ -31,68 +31,39 @@ type PageSizeId = "a4" | "letter";
 type TemplateCategory = "modern" | "minimalist" | "executive" | "creative" | "academic" | "technical";
 
 interface ResumeData {
-  name: string;
-  role: string;
-  email: string;
-  phone: string;
-  linkedin: string;
-  website: string;
-  location: string;
-  summary: string;
-  experience: string;
-  projects: string;
-  education: string;
-  skills: string;
-  certifications: string;
-  achievements: string;
-  languages: string;
-  hiringManager: string;
-  companyName: string;
-  jobTitle: string;
-  date: string;
-  openingParagraph: string;
-  bodyParagraph1: string;
-  bodyParagraph2: string;
-  closingParagraph: string;
+  name: string; role: string; email: string; phone: string;
+  linkedin: string; website: string; location: string;
+  summary: string; experience: string; projects: string;
+  education: string; skills: string; certifications: string;
+  achievements: string; languages: string;
+  hiringManager: string; companyName: string; jobTitle: string; date: string;
+  openingParagraph: string; bodyParagraph1: string; bodyParagraph2: string; closingParagraph: string;
 }
 
 interface TemplatePreset {
-  id: string;
-  name: string;
-  category: TemplateCategory;
+  id: string; name: string; category: TemplateCategory;
   engine: "sidebar" | "minimal" | "corporate" | "split" | "card" | "editorial";
-  accent: string;
-  atsFriendly: boolean;
-  desc: string;
+  accent: string; atsFriendly: boolean; desc: string;
 }
 
-interface CustomSection {
-  id: string;
-  title: string;
-  content: string;
-}
+interface CustomSection { id: string; title: string; content: string; }
 
 interface SavedResume {
-  id: string;
-  name: string;
-  data: ResumeData;
-  template: string;
-  themeColor: string;
-  fontFamily: string;
-  density: string;
-  pageSize: PageSizeId;
-  customSections: CustomSection[];
-  savedAt: string;
+  id: string; name: string; data: ResumeData; template: string;
+  themeColor: string; fontFamily: string; density: string;
+  pageSize: PageSizeId; customSections: CustomSection[]; savedAt: string;
 }
 
 interface GrammarIssue {
-  fieldKey: keyof ResumeData;
-  field: string;
-  original: string;
-  suggestion: string;
-  replacement?: string;
-  type: "spelling" | "grammar" | "style" | "clarity";
-  message: string;
+  fieldKey: keyof ResumeData; field: string; original: string;
+  suggestion: string; replacement?: string;
+  type: "spelling" | "grammar" | "style" | "clarity"; message: string;
+}
+
+interface CourseItem {
+  id: string; title: string; level: string; duration: string;
+  summary: string; skills: string[]; modules: string[];
+  freeResourceName: string; freeResourceUrl: string; accent: string;
 }
 
 // ─── Constants & 28 Templates Across 6 Categories ─────────────────────────────
@@ -107,7 +78,7 @@ const FONT_OPTIONS = [
 
 const DENSITY_OPTIONS = [
   { id: "compact", label: "Compact", pad: "p-9", gap: "space-y-4", text: "text-[10.5px]" },
-  { id: "balanced", label: "Balanced", pad: "p-13", gap: "space-y-6", text: "text-[11px]" },
+  { id: "balanced", label: "Balanced", pad: "p-12", gap: "space-y-6", text: "text-[11px]" },
   { id: "spacious", label: "Spacious", pad: "p-16", gap: "space-y-8", text: "text-[11.5px]" },
 ];
 
@@ -163,6 +134,111 @@ const RESUME_TEMPLATES: TemplatePreset[] = [
   { id: "tech-field", name: "Field Ops Precision", category: "technical", engine: "minimal", accent: "#065f46", atsFriendly: true, desc: "Clear layout for electrical, IoT, data & operations roles" },
 ];
 
+const COURSES: CourseItem[] = [
+  {
+    id: "data-analytics",
+    title: "Data Analytics Foundations",
+    level: "Beginner → Intermediate",
+    duration: "6–8 Weeks (Self-Paced)",
+    summary: "Learn spreadsheet modeling, SQL querying, data cleaning, and KPI dashboard reporting for real business decisions.",
+    skills: ["Excel & Google Sheets", "SQL Queries", "Data Cleaning", "KPI Dashboards"],
+    modules: [
+      "Module 1: Structuring clean datasets & removing duplicates",
+      "Module 2: Pivot tables, lookup formulas & automated trackers",
+      "Module 3: SQL SELECT, JOIN, GROUP BY & filtering",
+      "Module 4: Designing clear executive KPI dashboards",
+    ],
+    freeResourceName: "Explore on Kaggle Learn (Free)",
+    freeResourceUrl: "https://www.kaggle.com/learn",
+    accent: "#1e40af",
+  },
+  {
+    id: "cybersecurity",
+    title: "Cybersecurity Essentials",
+    level: "Beginner",
+    duration: "4–6 Weeks (Self-Paced)",
+    summary: "Understand network security, threat detection, access control, password hygiene, and defensive IT practices.",
+    skills: ["Network Basics", "Threat Awareness", "Access Control", "Incident Response"],
+    modules: [
+      "Module 1: Core security principles (CIA Triad & risk)",
+      "Module 2: Network protocols, firewalls & Wi-Fi hardening",
+      "Module 3: Phishing, social engineering & endpoint defense",
+      "Module 4: Security monitoring & career pathways (SOC / IT)",
+    ],
+    freeResourceName: "Explore on Cisco Skills for All (Free)",
+    freeResourceUrl: "https://skillsforall.com/",
+    accent: "#991b1b",
+  },
+  {
+    id: "web-dev",
+    title: "Modern Web Development",
+    level: "Beginner → Intermediate",
+    duration: "8–12 Weeks (Self-Paced)",
+    summary: "Build responsive websites and full-stack web apps with HTML, CSS, JavaScript, React, Next.js, and Git.",
+    skills: ["HTML & CSS", "JavaScript / TypeScript", "React & Next.js", "Git & Deployment"],
+    modules: [
+      "Module 1: Responsive layouts with Flexbox & Grid",
+      "Module 2: Modern JavaScript & TypeScript fundamentals",
+      "Module 3: Component architecture with React & Next.js",
+      "Module 4: Version control on GitHub & deploying to Vercel",
+    ],
+    freeResourceName: "Explore on freeCodeCamp (Free)",
+    freeResourceUrl: "https://www.freecodecamp.org/",
+    accent: "#0f766e",
+  },
+  {
+    id: "cloud-it",
+    title: "Cloud & IT Fundamentals",
+    level: "Beginner",
+    duration: "4 Weeks (Self-Paced)",
+    summary: "Master core cloud concepts including resource management, role-based access control (RBAC), storage tiers, and scaling.",
+    skills: ["Cloud Concepts", "RBAC & Identity", "Storage Tiers", "Autoscaling"],
+    modules: [
+      "Module 1: Cloud computing models (IaaS, PaaS, SaaS)",
+      "Module 2: Identity, governance & role-based access control",
+      "Module 3: Cloud storage tiers, backups & cost management",
+      "Module 4: Preparing for Azure Fundamentals (AZ-900)",
+    ],
+    freeResourceName: "Explore on Microsoft Learn (Free)",
+    freeResourceUrl: "https://learn.microsoft.com/en-us/training/",
+    accent: "#6b21a8",
+  },
+  {
+    id: "project-mgmt",
+    title: "Project & Operations Management",
+    level: "All Levels",
+    duration: "4–6 Weeks (Self-Paced)",
+    summary: "Plan timelines, coordinate cross-functional stakeholders, manage deliverables, and track operational milestones.",
+    skills: ["Project Planning", "Agile & Kanban", "Risk Tracking", "Stakeholder Updates"],
+    modules: [
+      "Module 1: Scoping deliverables, milestones & budgets",
+      "Module 2: Kanban boards, task prioritization & standups",
+      "Module 3: Managing vendors, timelines & event logistics",
+      "Module 4: Post-project retrospectives & reporting",
+    ],
+    freeResourceName: "Explore on OpenLearn (Free)",
+    freeResourceUrl: "https://www.open.edu/openlearn/",
+    accent: "#c2410c",
+  },
+  {
+    id: "electrical-solar",
+    title: "Electrical & Clean Energy Basics",
+    level: "Beginner → Technical",
+    duration: "5–7 Weeks (Self-Paced)",
+    summary: "Study circuit diagnostics, solar PV fundamentals, load sizing, electrical safety, and IoT hardware monitoring.",
+    skills: ["Circuit Diagnostics", "Solar PV Sizing", "Safety Protocols", "IoT Prototyping"],
+    modules: [
+      "Module 1: Electrical safety, testing & fault isolation",
+      "Module 2: Load calculations & power distribution basics",
+      "Module 3: Solar PV components, batteries & clean cooling",
+      "Module 4: Sensor monitoring with Arduino & ESP32",
+    ],
+    freeResourceName: "Explore on Coursera (Audit Free)",
+    freeResourceUrl: "https://www.coursera.org/search?query=solar+energy",
+    accent: "#065f46",
+  },
+];
+
 const CL_TEMPLATES = [
   { id: "cl-modern", label: "Modern" },
   { id: "cl-executive", label: "Executive" },
@@ -195,27 +271,27 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
     label: "Data Analyst",
     photo: SAMPLE_PHOTOS.analyst,
     data: {
-      name: "Bosco Habarugira",
+      name: "Samuel Mugisha",
       role: "Data Analyst",
-      email: "boscohabarugira30@gmail.com",
+      email: "samuel.mugisha@example.com",
       phone: "+250 788 000 123",
-      linkedin: "linkedin.com/in/bosco-habarugira",
-      website: "boscohabarugira.is-a.dev",
+      linkedin: "linkedin.com/in/samuelmugisha",
+      website: "samueldata.dev",
       location: "Kigali, Rwanda",
       summary:
         "Data Analyst experienced in multi-departmental KPI reporting, database validation, and market intelligence tracking. Skilled in turning structured spreadsheet data and workflow automation into clear, reliable reporting.",
       experience:
-        "Africa Solar Industry Association (AFSIA) | Data Analyst | Jun 2026 – Present\n• Collect, validate, and analyze multi-departmental data to maintain KPI dashboards and member directories.\n• Audit event roll-up branding and support operations and delegate networking workflows for REFA 2026.\n\nAfrica Solar Industry Association (AFSIA) | Intern, Community & Data Management | Mar 2026 – Jun 2026\n• Validated stakeholder records, conducted OSINT lead research, and improved email list cleanliness.\n• Supported community outreach and Chill and Connect networking events.\n\nRwanda Events Group Ltd | Technical Assistant | Feb 2024 – Nov 2025\n• Assisted with screen, lighting, sound, and electrical wiring installations at BK Arena for major events.\n\nIsange Paradise Resort | Operations & Technical Support | Aug 2023 – Jan 2024\n• Handled technical troubleshooting, safety protocols, and CCTV and electrical system installations.",
+        "CleanGrid Africa | Data Analyst | 2025 – Present\n• Collect, validate, and analyze multi-departmental data to maintain KPI dashboards and member directories.\n• Audit event branding and support operations and delegate networking workflows for regional forums.\n\nMetro Events & Operations | Technical Assistant | 2023 – 2025\n• Assisted with screen, lighting, sound, and electrical wiring installations for large-venue events.\n• Standardized equipment checklists and post-event reporting logs.",
       projects:
-        "• Automated African Solar Market & Deal Monitor: Built a Google Sheets & Make.com tracking pipeline with structured JSON extraction.\n• Uganda Solar Projects Dataset (2017–2025): Compiled and verified project records with source URLs and capacity data.",
+        "• Automated Solar Market Monitor: Built a Google Sheets & Make.com tracking pipeline with structured JSON extraction.\n• Regional Solar Projects Dataset: Compiled and verified project records with source URLs and capacity data.",
       education:
-        "Kigali Independent University (ULK) | Advanced Diploma in Electrical Technology (Second Class Lower Division) | Oct 2021 – Oct 2025\nAfrica Centre of Excellence for Sustainable Cooling and Cold-Chain (ACES) | Sustainable Solar Refrigeration Training",
+        "Kigali Independent University (ULK) | Advanced Diploma in Electrical Technology | 2021 – 2025",
       skills:
-        "Excel, Google Sheets, KPI Dashboards, Data Cleaning & Validation, SQL Basics, Make.com, WATI, Mailchimp, WordPress, HTML, React, Next.js",
+        "Excel, Google Sheets, KPI Dashboards, Data Cleaning & Validation, SQL Basics, Make.com, Mailchimp, WordPress, React, Next.js",
       certifications:
-        "ICDL & Skillsbox Digital Literacy (Word, Excel, PowerPoint, Collaboration), Microsoft Azure Fundamentals, Clean Cooling Network Member",
+        "Microsoft Azure Fundamentals, Sustainable Solar Refrigeration Training",
       achievements:
-        "• Reclaimed over 50 GB during a shared Google Drive storage audit and delivered a structured audit tracker.\n• Integrated WordPress Ninja Forms with Mailchimp via MC4WP and custom Form Source tracking fields.",
+        "• Reclaimed over 50 GB during a shared cloud storage audit and delivered a structured audit tracker.\n• Automated web form lead routing into CRM audiences with custom source tracking.",
       languages: "English (Fluent), Kinyarwanda (Native), French (Learning)",
       hiringManager: "Hiring Manager",
       companyName: "Target Organization",
@@ -224,7 +300,7 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
       openingParagraph:
         "I am writing to apply for the Data Analyst position at Target Organization. With hands-on experience in KPI reporting, database validation, and workflow automation, I focus on keeping operational data accurate and actionable.",
       bodyParagraph1:
-        "In my work as a Data Analyst and previously in Community & Data Management, I have maintained KPI dashboards, audited stakeholder databases, and automated form-to-mailing-list workflows using tools like Excel, Google Sheets, and Make.com.",
+        "In my recent work, I have maintained KPI dashboards, audited stakeholder databases, and automated form-to-mailing-list workflows using Excel, Google Sheets, and Make.com.",
       bodyParagraph2:
         "Combined with my background in electrical technology and technical operations, I bring strong attention to detail, clear documentation, and practical problem-solving across teams.",
       closingParagraph:
@@ -232,7 +308,7 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
     },
   },
   engineer: {
-    label: "Electrical & IoT Systems",
+    label: "Electrical & IoT",
     photo: SAMPLE_PHOTOS.engineer,
     data: {
       name: "Daniel Okafor",
@@ -247,7 +323,7 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
       experience:
         "Northgate Technical Services | Systems Technician | 2024 – Present\n• Performed diagnostic checks, wiring maintenance, and safety verification across commercial facilities.\n• Documented fault logs and preventive maintenance schedules for team reference.",
       projects:
-        "• Dual-LDR Solar Tracking Prototype: Built an Arduino solar tracker using dual LDR sensors, servo actuation, and a 16x2 I2C LCD display.\n• ESP32 & Sensor Security Prototype: Integrated keypad input, PIR motion sensing, buzzer alerts, and GSM notifications.",
+        "• Dual-LDR Solar Tracking Prototype: Built an Arduino solar tracker using dual LDR sensors, servo actuation, and a 16x2 I2C LCD display.\n• ESP32 Security Prototype: Integrated keypad input, PIR motion sensing, buzzer alerts, and GSM notifications.",
       education:
         "University of Technology | Diploma / B.Sc. in Electrical Engineering",
       skills:
@@ -338,8 +414,8 @@ const FAQ_ITEMS = [
     a: "No tool can guarantee passing every ATS because employers configure screening rules differently. Our analyzer shows why your resume matches or misses keywords, flags formatting/contact gaps, and lets you compare before and after edits.",
   },
   {
-    q: "Will this platform support custom branding, a .com domain, and payment plans later?",
-    a: "Yes. Brand details and plan configuration are centralized in PLATFORM_CONFIG so you can rename the product, connect a .com domain, and enable plan tiers cleanly without rewriting your editor.",
+    q: "Are the courses in the Learning Hub free to start?",
+    a: "Yes. Every learning track includes a structured module roadmap and links directly to reputable free platforms (such as Kaggle Learn, Cisco Skills for All, freeCodeCamp, and Microsoft Learn) so you can build real skills to add to your resume.",
   },
 ];
 
@@ -471,12 +547,8 @@ function analyzeATS(data: ResumeData, jobDesc: string, template: TemplatePreset 
   if (!data.experience.includes("•") && !data.experience.includes("- ")) {
     formattingIssues.push("Work experience lacks bullet points (•), which can make responsibilities harder to parse quickly.");
   }
-  if (!contactOk) {
-    formattingIssues.push("Contact header is missing a valid email, phone number, or location.");
-  }
-  if (!data.skills.trim()) {
-    formattingIssues.push("Skills section is empty.");
-  }
+  if (!contactOk) formattingIssues.push("Contact header is missing a valid email, phone number, or location.");
+  if (!data.skills.trim()) formattingIssues.push("Skills section is empty.");
 
   const reasons: string[] = [
     `Keyword match: ${matched.length}/${keywords.length || 0} extracted job-description terms (${keywordMatchPct}%).`,
@@ -485,14 +557,8 @@ function analyzeATS(data: ResumeData, jobDesc: string, template: TemplatePreset 
   ];
 
   return {
-    keywordMatchPct,
-    completenessPct,
-    matched,
-    missing,
-    totalKeywords: keywords.length,
-    contactOk,
-    formattingIssues,
-    reasons,
+    keywordMatchPct, completenessPct, matched, missing, totalKeywords: keywords.length,
+    contactOk, formattingIssues, reasons,
     disclaimer: "Screening rules vary by employer and ATS software. No tool can guarantee passing every automated filter.",
   };
 }
@@ -553,7 +619,7 @@ function checkGrammar(data: ResumeData): GrammarIssue[] {
   return issues.slice(0, 12);
 }
 
-// ─── Truthful AI Assistant (Calls /api/gemini with Non-Fabricating Fallback) ──
+// ─── Truthful AI Assistant ────────────────────────────────────────────────────
 async function generateTruthfulAISuggestions(data: ResumeData, jobDesc?: string) {
   try {
     const res = await fetch("/api/gemini", {
@@ -570,7 +636,7 @@ async function generateTruthfulAISuggestions(data: ResumeData, jobDesc?: string)
       const d = json.data;
       if (d) {
         return {
-          mode: json.data.tailoredSummary ? "tailor" : "coach",
+          mode: d.tailoredSummary ? "tailor" : "coach",
           summary: d.tailoredSummary || d.summarySuggestion || "",
           experience: d.experience || "",
           achievements: d.achievements || "",
@@ -578,9 +644,7 @@ async function generateTruthfulAISuggestions(data: ResumeData, jobDesc?: string)
         };
       }
     }
-  } catch {
-    // Fallback below when offline or API key not set
-  }
+  } catch {}
 
   await new Promise(r => setTimeout(r, 450));
   const role = data.role.trim() || "Professional";
@@ -773,7 +837,7 @@ function RichTextarea({
   );
 }
 
-// ─── Document Export Helpers (PDF, DOCX, TXT, JSON) ──────────────────────────
+// ─── Document Export Helpers ──────────────────────────────────────────────────
 function exportDocumentPDF(docId: string, pageSizeId: PageSizeId) {
   const el = document.getElementById(docId);
   if (!el) return;
@@ -822,13 +886,13 @@ function exportResumeDOCX(data: ResumeData, labels: Record<string, string>, cust
   triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.doc`, buildWordDocHtml(data.name, html), "application/msword");
 }
 
-// ─── Resume Renderer (Handles 28 Presets, A4 & US Letter, Multi-Page Safe) ─
+// ─── Resume Renderer (Full A4 / Letter Resume with Profile Photo) ────────────
 function ResumeRenderer({
-  data, preset, themeColor, photo, showPhoto, customSections, showQR, labels, fontStack, densityId, pageSizeId,
+  data, preset, themeColor, photo, showPhoto, customSections, showQR, labels, fontStack, densityId, pageSizeId, idAttr = "resume-document",
 }: {
   data: ResumeData; preset: TemplatePreset; themeColor: string; photo: string | null; showPhoto: boolean;
   customSections: CustomSection[]; showQR: boolean; labels: Record<string, string>;
-  fontStack: string; densityId: string; pageSizeId: PageSizeId;
+  fontStack: string; densityId: string; pageSizeId: PageSizeId; idAttr?: string;
 }) {
   const dens = DENSITY_OPTIONS.find(d => d.id === densityId) || DENSITY_OPTIONS[1];
   const ps = PAGE_SIZES[pageSizeId] || PAGE_SIZES.a4;
@@ -845,7 +909,7 @@ function ResumeRenderer({
 
   if (preset.engine === "minimal") {
     return (
-      <div id="resume-document" style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
+      <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
         <div className="flex items-start justify-between gap-5 border-b-2 pb-5 mb-6" style={{ borderColor: themeColor }}>
           <div className="flex items-center gap-4 min-w-0">
             {activePhoto && <img src={activePhoto} alt={data.name} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />}
@@ -857,7 +921,6 @@ function ResumeRenderer({
                 {data.phone && <span className="inline-flex items-center gap-1"><Phone size={10} />{data.phone}</span>}
                 {data.location && <span className="inline-flex items-center gap-1"><MapPin size={10} />{data.location}</span>}
                 {data.linkedin && <span className="inline-flex items-center gap-1"><Globe size={10} />{data.linkedin}</span>}
-                {data.website && <span className="inline-flex items-center gap-1"><ExternalLink size={10} />{data.website}</span>}
               </div>
             </div>
           </div>
@@ -865,59 +928,16 @@ function ResumeRenderer({
         </div>
 
         <div className={dens.gap}>
-          {data.summary && (
-            <section>
-              <h2 className="text-[11px] font-black uppercase tracking-widest mb-1.5" style={{ color: themeColor }}>{labels.summary}</h2>
-              <div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.summary)}</div>
-            </section>
-          )}
-          {data.experience && (
-            <section>
-              <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.experience}</h2>
-              <div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.experience)}</div>
-            </section>
-          )}
-          {data.projects && (
-            <section>
-              <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.projects}</h2>
-              <div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.projects)}</div>
-            </section>
-          )}
-          {data.achievements && (
-            <section>
-              <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.achievements}</h2>
-              <div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.achievements)}</div>
-            </section>
-          )}
-          {skillList.length > 0 && (
-            <section>
-              <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.skills}</h2>
-              <div className="flex flex-wrap gap-1.5">
-                {skillList.map((s, i) => <span key={i} className="text-[9.5px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800">{s}</span>)}
-              </div>
-            </section>
-          )}
+          {data.summary && <section><h2 className="text-[11px] font-black uppercase tracking-widest mb-1.5" style={{ color: themeColor }}>{labels.summary}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.summary)}</div></section>}
+          {data.experience && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.experience}</h2><div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.experience)}</div></section>}
+          {data.projects && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.projects}</h2><div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.projects)}</div></section>}
+          {data.achievements && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.achievements}</h2><div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.achievements)}</div></section>}
+          {skillList.length > 0 && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-2" style={{ color: themeColor }}>{labels.skills}</h2><div className="flex flex-wrap gap-1.5">{skillList.map((s, i) => <span key={i} className="text-[9.5px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800">{s}</span>)}</div></section>}
           <div className="grid grid-cols-2 gap-6">
-            {data.education && (
-              <section>
-                <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{labels.education}</h2>
-                <div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.education)}</div>
-              </section>
-            )}
-            {(data.certifications || data.languages) && (
-              <section>
-                <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{labels.certifications}</h2>
-                <div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.certifications)}</div>
-                {data.languages && <p className="text-[10px] text-slate-600 mt-2"><strong>Languages:</strong> {data.languages}</p>}
-              </section>
-            )}
+            {data.education && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{labels.education}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.education)}</div></section>}
+            {(data.certifications || data.languages) && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{labels.certifications}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.certifications)}</div>{data.languages && <p className="text-[10px] text-slate-600 mt-2"><strong>Languages:</strong> {data.languages}</p>}</section>}
           </div>
-          {validCustom.map(sec => (
-            <section key={sec.id}>
-              <h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{sec.title || "Additional"}</h2>
-              <div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(sec.content)}</div>
-            </section>
-          ))}
+          {validCustom.map(sec => <section key={sec.id}><h2 className="text-[11px] font-black uppercase tracking-widest border-b border-slate-200 pb-1 mb-1.5" style={{ color: themeColor }}>{sec.title || "Additional"}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(sec.content)}</div></section>)}
         </div>
       </div>
     );
@@ -925,7 +945,7 @@ function ResumeRenderer({
 
   if (preset.engine === "corporate" || preset.engine === "editorial") {
     return (
-      <div id="resume-document" style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
+      <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
         <div className="text-center border-b pb-5 mb-6 space-y-2">
           {activePhoto && <img src={activePhoto} alt={data.name} className="w-20 h-20 rounded-full mx-auto object-cover border-2 border-slate-200" />}
           <h1 className="text-3xl font-black uppercase tracking-tight break-words">{data.name}</h1>
@@ -934,7 +954,6 @@ function ResumeRenderer({
             {data.email && <span>{data.email}</span>}
             {data.phone && <span>· {data.phone}</span>}
             {data.location && <span>· {data.location}</span>}
-            {data.linkedin && <span>· {data.linkedin}</span>}
           </div>
           {showQR && <div className="flex justify-center pt-1"><QRCodeSVG value={qrUrl} size={50} color={themeColor} /></div>}
         </div>
@@ -947,7 +966,6 @@ function ResumeRenderer({
             {data.education && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b pb-1 mb-2" style={{ borderColor: themeColor, color: themeColor }}>{labels.education}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.education)}</div></section>}
             {skillList.length > 0 && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b pb-1 mb-2" style={{ borderColor: themeColor, color: themeColor }}>{labels.skills}</h2><p className={`${dens.text} text-slate-700 leading-relaxed`}>{skillList.join(" · ")}</p></section>}
           </div>
-          {(data.certifications || data.languages) && <section><h2 className="text-[11px] font-black uppercase tracking-widest border-b pb-1 mb-2" style={{ borderColor: themeColor, color: themeColor }}>{labels.certifications}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(data.certifications)}</div>{data.languages && <p className="text-[10px] text-slate-600 mt-1.5">Languages: {data.languages}</p>}</section>}
           {validCustom.map(sec => <section key={sec.id}><h2 className="text-[11px] font-black uppercase tracking-widest border-b pb-1 mb-2" style={{ borderColor: themeColor, color: themeColor }}>{sec.title}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(sec.content)}</div></section>)}
         </div>
       </div>
@@ -956,7 +974,7 @@ function ResumeRenderer({
 
   if (preset.engine === "split") {
     return (
-      <div id="resume-document" style={sheetStyle} className="bg-white flex flex-col text-slate-900">
+      <div id={idAttr} style={sheetStyle} className="bg-white flex flex-col text-slate-900">
         <div className="px-10 py-8 text-white flex items-center justify-between gap-5" style={{ backgroundColor: themeColor }}>
           <div className="min-w-0">
             <h1 className="text-3xl font-black uppercase tracking-tight leading-tight text-white break-words">{data.name}</h1>
@@ -982,7 +1000,6 @@ function ResumeRenderer({
             {data.education && <section><h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">{labels.education}</h3><div className="text-[10px] text-slate-700 leading-relaxed">{renderText(data.education)}</div></section>}
             {data.certifications && <section><h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">{labels.certifications}</h3><div className="text-[10px] text-slate-700 leading-relaxed">{renderText(data.certifications)}</div></section>}
             {data.languages && <section><h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Languages</h3><p className="text-[10px] text-slate-700">{data.languages}</p></section>}
-            {data.linkedin && <section><h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Links</h3><p className="text-[9.5px] text-slate-600 break-all">{data.linkedin}</p>{data.website && <p className="text-[9.5px] text-slate-600 break-all mt-1">{data.website}</p>}</section>}
             {showQR && <div className="pt-1"><QRCodeSVG value={qrUrl} size={56} color={themeColor} /></div>}
           </div>
         </div>
@@ -993,7 +1010,7 @@ function ResumeRenderer({
   // Sidebar & Card engines
   const isCard = preset.engine === "card";
   return (
-    <div id="resume-document" style={sheetStyle} className={`bg-white flex text-slate-900 ${isCard ? "p-6 gap-5 bg-slate-100" : ""}`}>
+    <div id={idAttr} style={sheetStyle} className={`bg-white flex text-slate-900 ${isCard ? "p-6 gap-5 bg-slate-100" : ""}`}>
       <div className={`w-[66mm] min-w-[66mm] p-7 text-white space-y-6 shrink-0 ${isCard ? "rounded-2xl" : ""}`} style={{ backgroundColor: themeColor }}>
         {activePhoto && <img src={activePhoto} alt={data.name} className="w-24 h-24 rounded-full border-4 border-white/20 mx-auto object-cover" />}
         <section className="space-y-2">
@@ -1008,7 +1025,6 @@ function ResumeRenderer({
         {data.education && <section className="space-y-1.5"><h3 className="text-[10px] font-black uppercase border-b border-white/20 pb-1 tracking-widest text-white/80">{labels.education}</h3><div className="text-[9.5px] leading-relaxed text-white/90">{renderText(data.education)}</div></section>}
         {skillList.length > 0 && <section className="space-y-2"><h3 className="text-[10px] font-black uppercase border-b border-white/20 pb-1 tracking-widest text-white/80">{labels.skills}</h3><div className="flex flex-wrap gap-1">{skillList.map((s, i) => <span key={i} className="text-[8.5px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white">{s}</span>)}</div></section>}
         {data.certifications && <section className="space-y-1.5"><h3 className="text-[10px] font-black uppercase border-b border-white/20 pb-1 tracking-widest text-white/80">{labels.certifications}</h3><div className="text-[9.5px] leading-relaxed text-white/90">{renderText(data.certifications)}</div></section>}
-        {data.languages && <section className="space-y-1"><h3 className="text-[10px] font-black uppercase border-b border-white/20 pb-1 tracking-widest text-white/80">Languages</h3><p className="text-[9.5px] text-white/90">{data.languages}</p></section>}
         {showQR && <div className="pt-2 flex justify-center"><div className="bg-white p-1.5 rounded-lg"><QRCodeSVG value={qrUrl} size={52} color={themeColor} /></div></div>}
       </div>
 
@@ -1023,6 +1039,34 @@ function ResumeRenderer({
           {data.projects && <section><h2 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 pb-1 mb-2">{labels.projects}</h2><div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(data.projects)}</div></section>}
           {data.achievements && <section><h2 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 pb-1 mb-2">{labels.achievements}</h2><div className={`${dens.text} text-slate-800 font-medium leading-relaxed`}>{renderText(data.achievements)}</div></section>}
           {validCustom.map(sec => <section key={sec.id}><h2 className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 pb-1 mb-2">{sec.title}</h2><div className={`${dens.text} text-slate-700 leading-relaxed`}>{renderText(sec.content)}</div></section>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Floating Hero Resume Card ────────────────────────────────────────────────
+function FloatingResumeCard({ example, accent, className = "" }: { example: { label: string; photo: string; data: ResumeData }; accent: string; className?: string }) {
+  const skills = example.data.skills.split(",").map(s => s.trim()).slice(0, 4);
+  return (
+    <div className={`w-[235px] sm:w-[260px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden text-left transition-transform duration-500 hover:-translate-y-1 ${className}`}>
+      <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
+      <div className="p-4 space-y-2.5">
+        <div className="flex items-center gap-3">
+          <img src={example.photo} alt={example.data.name} className="w-11 h-11 rounded-full object-cover border-2" style={{ borderColor: `${accent}45` }} />
+          <div className="min-w-0">
+            <p className="font-black text-slate-900 dark:text-white text-xs truncate">{example.data.name}</p>
+            <p className="text-[10px] font-semibold truncate" style={{ color: accent }}>{example.data.role}</p>
+            <p className="text-[9px] text-slate-400 truncate">{example.data.location}</p>
+          </div>
+        </div>
+        <p className="text-[9.5px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-xl">
+          {example.data.summary}
+        </p>
+        <div className="flex flex-wrap gap-1 pt-0.5">
+          {skills.map((s, i) => (
+            <span key={i} className="text-[8.5px] font-semibold px-2 py-0.5 rounded-md" style={{ backgroundColor: `${accent}14`, color: accent }}>{s}</span>
+          ))}
         </div>
       </div>
     </div>
@@ -1115,9 +1159,7 @@ function AssistantDrawer({
   const checklist = calcChecklist(data);
   const grammarIssues = checkGrammar(data);
 
-  const runAnalysis = () => {
-    setAtsReport(analyzeATS(data, jobDesc, templatePreset, customSections));
-  };
+  const runAnalysis = () => setAtsReport(analyzeATS(data, jobDesc, templatePreset, customSections));
 
   const runAICoach = async () => {
     setAiLoading(true);
@@ -1245,7 +1287,7 @@ function AssistantDrawer({
             <div className={`p-3.5 rounded-2xl border ${card} space-y-1.5`}>
               <p className="text-xs font-bold">Truthful Resume Assistant</p>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Refines wording from your real details without inventing employers, degrees, or unverified numbers. You can edit, accept, or reject every suggestion.
+                Refines wording from your real details without inventing employers, degrees, or unverified numbers.
               </p>
             </div>
 
@@ -1261,15 +1303,9 @@ function AssistantDrawer({
             {aiDraft && (
               <div className="space-y-3">
                 <p className="text-[10px] text-slate-500">{aiDraft.note}</p>
-
-                <button
-                  type="button"
-                  onClick={() => setShowBeforeAfter(!showBeforeAfter)}
-                  className="text-[11px] font-bold text-blue-600 hover:underline"
-                >
+                <button type="button" onClick={() => setShowBeforeAfter(!showBeforeAfter)} className="text-[11px] font-bold text-blue-600 hover:underline">
                   {showBeforeAfter ? "Hide Before / After Comparison" : "Show Before / After Comparison"}
                 </button>
-
                 {showBeforeAfter && (
                   <div className={`p-3 rounded-xl border text-[11px] space-y-2 ${card}`}>
                     <p className="font-bold text-slate-400 uppercase text-[10px]">Before (Current Summary)</p>
@@ -1278,43 +1314,23 @@ function AssistantDrawer({
                     <p>{editedSummary}</p>
                   </div>
                 )}
-
                 {editedSummary && (
                   <div className={`p-3 rounded-xl border ${card} space-y-2`}>
                     <p className="text-[10px] font-black uppercase text-slate-400">Suggested Summary (Editable)</p>
-                    <textarea
-                      rows={3}
-                      value={editedSummary}
-                      onChange={e => setEditedSummary(e.target.value)}
-                      className={`w-full p-2 rounded-lg border text-xs resize-y ${inputCls}`}
-                    />
+                    <textarea rows={3} value={editedSummary} onChange={e => setEditedSummary(e.target.value)} className={`w-full p-2 rounded-lg border text-xs resize-y ${inputCls}`} />
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => { onUpdate("summary", editedSummary); setEditedSummary(""); }} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">
-                        Accept Summary
-                      </button>
-                      <button type="button" onClick={() => setEditedSummary("")} className="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold">
-                        Reject
-                      </button>
+                      <button type="button" onClick={() => { onUpdate("summary", editedSummary); setEditedSummary(""); }} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Accept</button>
+                      <button type="button" onClick={() => setEditedSummary("")} className="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold">Reject</button>
                     </div>
                   </div>
                 )}
-
                 {editedExp && editedExp !== data.experience && (
                   <div className={`p-3 rounded-xl border ${card} space-y-2`}>
                     <p className="text-[10px] font-black uppercase text-slate-400">Suggested Experience Phrasing (Editable)</p>
-                    <textarea
-                      rows={4}
-                      value={editedExp}
-                      onChange={e => setEditedExp(e.target.value)}
-                      className={`w-full p-2 rounded-lg border text-xs resize-y ${inputCls}`}
-                    />
+                    <textarea rows={4} value={editedExp} onChange={e => setEditedExp(e.target.value)} className={`w-full p-2 rounded-lg border text-xs resize-y ${inputCls}`} />
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => { onUpdate("experience", editedExp); setEditedExp(""); }} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">
-                        Accept Experience
-                      </button>
-                      <button type="button" onClick={() => setEditedExp("")} className="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold">
-                        Reject
-                      </button>
+                      <button type="button" onClick={() => { onUpdate("experience", editedExp); setEditedExp(""); }} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Accept</button>
+                      <button type="button" onClick={() => setEditedExp("")} className="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold">Reject</button>
                     </div>
                   </div>
                 )}
@@ -1336,9 +1352,7 @@ function AssistantDrawer({
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase text-amber-600">{issue.field} · {issue.type}</span>
                     {issue.replacement && (
-                      <button type="button" onClick={() => applyGrammarFix(issue)} className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-600 text-white">
-                        Apply Fix
-                      </button>
+                      <button type="button" onClick={() => applyGrammarFix(issue)} className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-600 text-white">Apply Fix</button>
                     )}
                   </div>
                   <p className="text-xs">{issue.message}</p>
@@ -1374,9 +1388,17 @@ export default function BoscoResumeApp() {
   const [selectedCategory, setSelectedCategory] = useState<"all" | TemplateCategory>("all");
   const [activeExampleKey, setActiveExampleKey] = useState<string>("analyst");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [showPlansModal, setShowPlansModal] = useState(false);
+  const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
 
-  // Editor & cover letter state
+  // Contact form state
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactNeed, setContactNeed] = useState("Resume Help");
+  const [contactMsg, setContactMsg] = useState("");
+  const [contactSent, setContactSent] = useState(false);
+
+  // Editor state
   const [editorStep, setEditorStep] = useState<"profile" | "content" | "design" | "more">("profile");
   const [mobilePane, setMobilePane] = useState<"edit" | "preview" | "tools">("edit");
   const [toolsOpen, setToolsOpen] = useState(true);
@@ -1442,6 +1464,25 @@ export default function BoscoResumeApp() {
     notify(`Loaded ${ex.label} sample`);
   };
 
+  const scrollTemplates = (dir: "left" | "right") => {
+    if (!sliderRef.current) return;
+    const amount = sliderRef.current.clientWidth * 0.8;
+    sliderRef.current.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactMsg.trim()) return;
+    const subject = encodeURIComponent(`[${PLATFORM_CONFIG.brandName}] ${contactNeed} — ${contactName}`);
+    const body = encodeURIComponent(`Name: ${contactName}\nEmail: ${contactEmail || "Not provided"}\nTopic: ${contactNeed}\n\nMessage:\n${contactMsg}`);
+    window.location.href = `mailto:${PLATFORM_CONFIG.contactEmail}?subject=${subject}&body=${body}`;
+    setContactSent(true);
+    setContactName("");
+    setContactEmail("");
+    setContactMsg("");
+    notify("Opened your email client to send message");
+  };
+
   useEffect(() => {
     try {
       const savedList = localStorage.getItem("bosco_resume_versions_v3");
@@ -1449,9 +1490,7 @@ export default function BoscoResumeApp() {
       const auto = localStorage.getItem("bosco_resume_autosave_v3");
       if (auto) {
         const parsed = JSON.parse(auto);
-        if (parsed?.data?.name && parsed.data.name !== ROLE_EXAMPLES.analyst.data.name) {
-          setRestorePrompt(true);
-        }
+        if (parsed?.data?.name && parsed.data.name !== ROLE_EXAMPLES.analyst.data.name) setRestorePrompt(true);
       }
     } catch {}
   }, []);
@@ -1493,16 +1532,9 @@ export default function BoscoResumeApp() {
   const saveVersion = (customTitle?: string) => {
     const title = (customTitle || saveName).trim() || `${data.name} - ${activePreset.name}`;
     const entry: SavedResume = {
-      id: Date.now().toString(),
-      name: title,
-      data,
-      template: templateId,
-      themeColor,
-      fontFamily: fontId,
-      density: densityId,
-      pageSize: pageSizeId,
-      customSections,
-      savedAt: new Date().toISOString(),
+      id: Date.now().toString(), name: title, data, template: templateId,
+      themeColor, fontFamily: fontId, density: densityId, pageSize: pageSizeId,
+      customSections, savedAt: new Date().toISOString(),
     };
     const updated = [entry, ...saves.filter(s => s.name !== title)].slice(0, 15);
     setSaves(updated);
@@ -1511,9 +1543,7 @@ export default function BoscoResumeApp() {
     notify(`Saved "${title}"`);
   };
 
-  const duplicateCurrentResume = () => {
-    saveVersion(`${data.name} (Copy ${saves.length + 1})`);
-  };
+  const duplicateCurrentResume = () => saveVersion(`${data.name} (Copy ${saves.length + 1})`);
 
   const deleteVersion = (id: string) => {
     const updated = saves.filter(s => s.id !== id);
@@ -1546,34 +1576,51 @@ export default function BoscoResumeApp() {
     </div>
   ) : null;
 
-  const plansModalEl = showPlansModal ? (
+  const courseModalEl = activeCourse ? (
     <div className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className={`w-full max-w-lg rounded-2xl border p-6 space-y-4 shadow-2xl ${dark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-900"}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CreditCard size={18} className="text-blue-600" />
-            <h3 className="text-base font-black">{PLATFORM_CONFIG.brandName} Plans</h3>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white" style={{ backgroundColor: activeCourse.accent }}>
+              {activeCourse.level} · {activeCourse.duration}
+            </span>
+            <h3 className="text-lg font-black mt-2">{activeCourse.title}</h3>
           </div>
-          <button type="button" onClick={() => setShowPlansModal(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+          <button type="button" onClick={() => setActiveCourse(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
         </div>
-        <p className="text-xs text-slate-500">
-          Configured for future expansion on <span className="font-semibold">{PLATFORM_CONFIG.domainPlaceholder}</span>. Core resume editing and exports remain accessible.
-        </p>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {PLATFORM_CONFIG.plans.map(p => (
-            <div key={p.id} className={`p-4 rounded-xl border space-y-1.5 ${dark ? "bg-slate-800/70 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
-              <p className="text-xs font-black">{p.name}</p>
-              <p className="text-lg font-black text-blue-600">{p.price}</p>
-              <p className="text-xs text-slate-500">{p.note}</p>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{activeCourse.summary}</p>
+        <div className="space-y-1.5">
+          <p className="text-xs font-black uppercase text-slate-400">Learning Roadmap</p>
+          {activeCourse.modules.map((m, i) => (
+            <div key={i} className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${dark ? "bg-slate-800 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
+              <CheckCircle size={13} className="text-emerald-500 shrink-0" />
+              <span>{m}</span>
             </div>
           ))}
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 pt-2">
+          <a
+            href={activeCourse.freeResourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            {activeCourse.freeResourceName} <ExternalLink size={13} />
+          </a>
+          <button
+            type="button"
+            onClick={() => { setActiveCourse(null); setView("editor"); }}
+            className={`py-2.5 px-4 rounded-xl border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}
+          >
+            Add Skills to Resume
+          </button>
         </div>
       </div>
     </div>
   ) : null;
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 1. LANDING PAGE
+  // 1. LANDING PAGE (Resume.io-Inspired Flow)
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === "landing") {
     const visibleTemplates = selectedCategory === "all"
@@ -1581,10 +1628,19 @@ export default function BoscoResumeApp() {
       : RESUME_TEMPLATES.filter(t => t.category === selectedCategory);
     const activeExample = ROLE_EXAMPLES[activeExampleKey] || ROLE_EXAMPLES.analyst;
 
+    const courseIcons: Record<string, React.ReactNode> = {
+      "data-analytics": <Database size={18} />,
+      cybersecurity: <Shield size={18} />,
+      "web-dev": <Code2 size={18} />,
+      "cloud-it": <Cloud size={18} />,
+      "project-mgmt": <BookOpen size={18} />,
+      "electrical-solar": <Cpu size={18} />,
+    };
+
     return (
       <div className={`min-h-screen transition-colors ${dark ? "bg-slate-950 text-slate-100" : "bg-white text-slate-900"}`}>
         {toastEl}
-        {plansModalEl}
+        {courseModalEl}
 
         {restorePrompt && (
           <div className="bg-blue-600 text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-center gap-3">
@@ -1604,13 +1660,11 @@ export default function BoscoResumeApp() {
             </div>
 
             <div className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <a href="#templates" className="hover:text-blue-600 transition-colors">Explore Templates</a>
-              <a href="#tools" className="hover:text-blue-600 transition-colors">Check My Resume</a>
-              <a href="#cover-letter-section" className="hover:text-blue-600 transition-colors">Cover Letters</a>
+              <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
+              <a href="#courses" className="hover:text-blue-600 transition-colors">Courses</a>
+              <a href="#tools" className="hover:text-blue-600 transition-colors">Features</a>
+              <a href="#contact" className="hover:text-blue-600 transition-colors">Contact Us</a>
               <a href="#faq" className="hover:text-blue-600 transition-colors">FAQ</a>
-              {PLATFORM_CONFIG.plansEnabled && (
-                <button type="button" onClick={() => setShowPlansModal(true)} className="hover:text-blue-600 transition-colors">Plans</button>
-              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -1627,15 +1681,18 @@ export default function BoscoResumeApp() {
           </div>
         </nav>
 
-        {/* Hero Section */}
-        <header className="border-b border-slate-100 dark:border-slate-800/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-20 grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+        {/* Hero Section with Floating Resumes */}
+        <header className="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-22 grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800">
+                <Sparkles size={13} /> Online Resume, Cover Letter &amp; Career Hub
+              </div>
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08]">
                 Build a Better Resume. <span className="text-blue-600">Create Better Opportunities.</span>
               </h1>
-              <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                Create professional resumes, optimize your job applications and take control of your career with intelligent tools designed to help you stand out.
+              <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                Create professional resumes, optimize your job applications, learn in-demand skills, and export clean PDF, DOCX, or TXT files—on desktop or mobile.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                 <button type="button" onClick={() => setView("editor")} className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
@@ -1644,105 +1701,193 @@ export default function BoscoResumeApp() {
                 <a href="#templates" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>
                   Explore Templates
                 </a>
-                <button type="button" onClick={() => setView("editor")} className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
-                  <Target size={15} /> Check My Resume
-                </button>
+                <a href="#courses" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
+                  <GraduationCap size={15} /> Courses
+                </a>
               </div>
             </div>
 
-            {/* Mobile-Friendly Preview Card */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className={`w-full max-w-sm rounded-2xl border p-5 shadow-xl space-y-4 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-blue-600">Sample Profile</span>
-                  <div className="flex gap-1">
-                    {Object.entries(ROLE_EXAMPLES).map(([k, ex]) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => setActiveExampleKey(k)}
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${activeExampleKey === k ? "bg-blue-600 text-white" : (dark ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-600")}`}
-                      >
-                        {ex.label.split(" ")[0]}
-                      </button>
-                    ))}
-                  </div>
+            {/* Floating Resumes Composition */}
+            <div className="lg:col-span-6 relative flex justify-center items-center min-h-[300px]">
+              <div className="relative flex items-center justify-center">
+                <div className="hidden sm:block -mr-12 -rotate-6 translate-y-5 animate-float-slow">
+                  <FloatingResumeCard example={ROLE_EXAMPLES.marketing} accent="#0f766e" />
                 </div>
-                <div className="flex items-center gap-3">
-                  {activeExample.photo && <img src={activeExample.photo} alt={activeExample.data.name} className="w-12 h-12 rounded-full object-cover border border-slate-200" />}
-                  <div className="min-w-0">
-                    <p className="font-black text-sm truncate">{activeExample.data.name}</p>
-                    <p className="text-xs font-semibold text-blue-600 truncate">{activeExample.data.role}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{activeExample.data.location}</p>
-                  </div>
+                <div className="relative z-10 animate-float">
+                  <FloatingResumeCard example={ROLE_EXAMPLES.analyst} accent="#1e40af" />
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{activeExample.data.summary}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeExample.data.skills.split(",").slice(0, 5).map(s => (
-                    <span key={s} className={`text-[10px] font-semibold px-2 py-0.5 rounded ${dark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-700"}`}>{s.trim()}</span>
-                  ))}
+                <div className="hidden xl:block -ml-12 rotate-6 translate-y-6 animate-float-delayed">
+                  <FloatingResumeCard example={ROLE_EXAMPLES.engineer} accent="#0f172a" />
                 </div>
-                <button type="button" onClick={() => loadExample(activeExampleKey, true)} className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold hover:opacity-95">
-                  Open This Sample in Editor
-                </button>
               </div>
             </div>
           </div>
         </header>
 
-        {/* 28 Templates Across 6 Categories */}
-        <section id="templates" className="py-16 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-7xl mx-auto space-y-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        {/* Compact Horizontal Template Carousel with Real Resume Previews & Left/Right Buttons */}
+        <section id="templates" className={`py-14 sm:py-18 px-4 sm:px-8 ${dark ? "bg-slate-900/40" : "bg-slate-50"} border-b ${dark ? "border-slate-800" : "border-slate-200"}`}>
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">28 Templates</p>
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Choose a layout for your field and style</h2>
+                <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">Live Template Carousel</p>
+                <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Pick a template and start editing</h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">Use the left and right arrows to browse all {visibleTemplates.length} real resume previews.</p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {TEMPLATE_CATEGORIES.map(cat => (
+
+              {/* Role Sample Switcher + Left/Right Carousel Buttons */}
+              <div className="flex flex-wrap items-center gap-2">
+                {Object.entries(ROLE_EXAMPLES).map(([k, ex]) => (
                   <button
-                    key={cat.id}
+                    key={k}
                     type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === cat.id ? "bg-blue-600 text-white" : (dark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}`}
+                    onClick={() => setActiveExampleKey(k)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${activeExampleKey === k ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900" : (dark ? "border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-600 hover:border-slate-400")}`}
                   >
-                    {cat.label}
+                    {ex.label}
                   </button>
                 ))}
+                <div className="flex items-center gap-1.5 ml-auto sm:ml-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollTemplates("left")}
+                    aria-label="Previous templates"
+                    className={`p-2.5 rounded-full border shadow-sm transition-colors ${dark ? "bg-slate-900 border-slate-700 hover:border-blue-500 text-white" : "bg-white border-slate-200 hover:border-blue-600 text-slate-800"}`}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTemplates("right")}
+                    aria-label="Next templates"
+                    className={`p-2.5 rounded-full border shadow-sm transition-colors ${dark ? "bg-slate-900 border-slate-700 hover:border-blue-500 text-white" : "bg-white border-slate-200 hover:border-blue-600 text-slate-800"}`}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {TEMPLATE_CATEGORIES.map(cat => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => { setSelectedCategory(cat.id); if (sliderRef.current) sliderRef.current.scrollTo({ left: 0, behavior: "smooth" }); }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === cat.id ? "bg-blue-600 text-white" : (dark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-white border border-slate-200 text-slate-600 hover:border-slate-400")}`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Horizontal Slider with Full Real Resume Previews + Centered "Use This Resume" Button */}
+            <div
+              ref={sliderRef}
+              className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
+              style={{ scrollbarWidth: "none" }}
+            >
               {visibleTemplates.map(preset => (
                 <div
                   key={preset.id}
-                  onClick={() => { selectTemplate(preset); setView("editor"); }}
-                  className={`group cursor-pointer rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all hover:shadow-lg hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
+                  onClick={() => {
+                    selectTemplate(preset);
+                    setData(activeExample.data);
+                    setPhoto(activeExample.photo);
+                    setShowPhoto(true);
+                    setView("editor");
+                  }}
+                  className={`group cursor-pointer flex-none w-[250px] sm:w-[285px] snap-start rounded-2xl border p-3 transition-all hover:shadow-xl hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
                 >
-                  <div className="space-y-2.5">
-                    <div className="h-24 rounded-xl border border-slate-200/70 dark:border-slate-700 p-3 flex flex-col justify-between bg-slate-50 dark:bg-slate-800/60">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="h-2.5 w-20 rounded" style={{ backgroundColor: preset.accent }} />
-                        <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                          {preset.category}
-                        </span>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="h-1.5 w-full rounded bg-slate-300/70 dark:bg-slate-600" />
-                        <div className="h-1.5 w-4/5 rounded bg-slate-200 dark:bg-slate-700" />
-                      </div>
+                  <div className={`aspect-[210/297] rounded-xl overflow-hidden relative flex items-start justify-center ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+                    <div className="origin-top scale-[0.30] sm:scale-[0.33] pointer-events-none shadow-md">
+                      <ResumeRenderer
+                        idAttr={`preview-${preset.id}`}
+                        data={activeExample.data}
+                        preset={preset}
+                        themeColor={preset.accent}
+                        photo={activeExample.photo}
+                        showPhoto={true}
+                        customSections={[]}
+                        showQR={false}
+                        labels={DEFAULT_LABELS}
+                        fontStack={fontStack}
+                        densityId="balanced"
+                        pageSizeId="a4"
+                      />
                     </div>
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-black group-hover:text-blue-600 transition-colors">{preset.name}</h3>
-                        {preset.atsFriendly && <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">ATS</span>}
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">{preset.desc}</p>
+                    {/* Centered "Use This Resume" Button */}
+                    <div className="absolute inset-0 bg-slate-950/15 group-hover:bg-slate-950/45 transition-colors flex items-center justify-center p-4">
+                      <span className="px-4 py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white text-xs font-bold shadow-xl transition-transform group-hover:scale-105">
+                        Use This Resume
+                      </span>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                    Start with template <ChevronRight size={13} />
-                  </span>
+                  <div className="pt-3 px-1 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-black truncate group-hover:text-blue-600 transition-colors">{preset.name}</p>
+                      <p className="text-[11px] text-slate-500 capitalize">{preset.category}</p>
+                    </div>
+                    {preset.atsFriendly && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0">
+                        ATS
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Learn & Career Courses Section */}
+        <section id="courses" className="py-16 sm:py-20 px-4 sm:px-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div className="max-w-2xl">
+                <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">Career Learning Hub</p>
+                <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Learn in-demand skills for your next role</h2>
+                <p className="text-sm text-slate-500 mt-1.5">
+                  Explore practical learning roadmaps in Data Analytics, Cybersecurity, Web Development, Cloud, and more—then add your new skills directly to your resume.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {COURSES.map(course => (
+                <div
+                  key={course.id}
+                  className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 transition-all hover:shadow-lg hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ backgroundColor: course.accent }}>
+                        {courseIcons[course.id] || <GraduationCap size={18} />}
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        {course.level}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black">{course.title}</h3>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{course.duration}</p>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{course.summary}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {course.skills.map(sk => (
+                        <span key={sk} className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${dark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-700"}`}>
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCourse(course)}
+                    className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    View Course Roadmap <ChevronRight size={14} />
+                  </button>
                 </div>
               ))}
             </div>
@@ -1752,10 +1897,10 @@ export default function BoscoResumeApp() {
         {/* Core Capabilities */}
         <section id="tools" className={`py-16 px-4 sm:px-8 border-y ${dark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-8">Core Capabilities in the Studio</h2>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-8">Built for speed, clarity, and real applications</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
-                { icon: <Layout size={18} />, title: "Responsive Mobile & Desktop Editor", desc: "Switch smoothly between Edit, Live Preview, and ATS/AI tools on phones, tablets, and desktops." },
+                { icon: <Layout size={18} />, title: "Mobile & Desktop Friendly", desc: "Switch smoothly between Edit, Live Preview, and ATS/AI tools on phones, tablets, and desktops." },
                 { icon: <Target size={18} />, title: "Job-Description & Formatting Check", desc: "Inspect keyword overlap, contact/section completeness, and formatting flags with clear explanations." },
                 { icon: <Wand2 size={18} />, title: "Truthful AI & Proofreading", desc: "Refine wording and catch typos or passive phrases while keeping your real history intact." },
                 { icon: <FileDown size={18} />, title: "PDF, DOCX, TXT & JSON Exports", desc: "Export A4 or US Letter PDFs, Word-compatible DOCX files, plain-text TXT, or JSON backups." },
@@ -1772,19 +1917,93 @@ export default function BoscoResumeApp() {
           </div>
         </section>
 
-        {/* Cover Letter Section */}
-        <section id="cover-letter-section" className="py-16 px-4 sm:px-8">
-          <div className="max-w-6xl mx-auto rounded-3xl bg-slate-900 text-white p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <p className="text-xs font-black uppercase tracking-widest text-blue-400">Cover Letter Builder</p>
-              <h2 className="text-2xl sm:text-3xl font-black">Create a matching cover letter from your resume</h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Draft from your existing profile and target job title, edit live, and export to PDF, DOCX, or TXT.
+        {/* Contact Us Section */}
+        <section id="contact" className="py-16 sm:py-20 px-4 sm:px-8">
+          <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 items-start">
+            <div className="md:col-span-5 space-y-4">
+              <p className="text-xs font-black uppercase tracking-widest text-blue-600">Contact Us</p>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Need help or have a request?</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Reach out directly for resume template requests, career course suggestions, bug reports, or partnership inquiries.
               </p>
+              <div className={`p-4 rounded-2xl border space-y-3 ${dark ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
+                <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-blue-600 hover:underline break-all">
+                  <Mail size={16} className="shrink-0" /> {PLATFORM_CONFIG.contactEmail}
+                </a>
+                <a href={PLATFORM_CONFIG.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600">
+                  <Linkedin size={16} className="shrink-0" /> Connect on LinkedIn
+                </a>
+              </div>
             </div>
-            <button type="button" onClick={() => setView("cover-letter")} className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-2 shrink-0">
-              <FileText size={15} /> Open Cover Letter Builder
-            </button>
+
+            <form
+              onSubmit={handleContactSubmit}
+              className={`md:col-span-7 rounded-2xl border p-6 space-y-4 shadow-sm ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
+            >
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">Your Name</label>
+                  <input
+                    required
+                    value={contactName}
+                    onChange={e => setContactName(e.target.value)}
+                    placeholder="Full name"
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${inputCls}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">Your Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={e => setContactEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${inputCls}`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">What do you need help with?</label>
+                <select
+                  value={contactNeed}
+                  onChange={e => setContactNeed(e.target.value)}
+                  className={`w-full px-3 py-2.5 rounded-xl border text-sm focus:outline-none ${inputCls}`}
+                >
+                  <option>Resume Help</option>
+                  <option>Cover Letter Support</option>
+                  <option>Course / Learning Request</option>
+                  <option>Feature Suggestion or Bug Report</option>
+                  <option>Business / Partnership</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">Message</label>
+                <textarea
+                  required
+                  rows={4}
+                  value={contactMsg}
+                  onChange={e => setContactMsg(e.target.value)}
+                  placeholder="Tell us what you need..."
+                  className={`w-full p-3 rounded-xl border text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${inputCls}`}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+              >
+                <Send size={15} /> Send Message
+              </button>
+
+              {contactSent && (
+                <p className="text-xs text-emerald-600 font-semibold flex items-center gap-1.5">
+                  <CheckCircle size={14} /> Your email app opened with your message addressed to {PLATFORM_CONFIG.contactEmail}.
+                </p>
+              )}
+            </form>
           </div>
         </section>
 
@@ -1825,6 +2044,13 @@ export default function BoscoResumeApp() {
             </div>
           </div>
         </footer>
+
+        <style>{`
+          @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+          .animate-float { animation: float 5s ease-in-out infinite; }
+          .animate-float-slow { animation: float 6.5s ease-in-out infinite 0.8s; }
+          .animate-float-delayed { animation: float 6s ease-in-out infinite 1.6s; }
+        `}</style>
       </div>
     );
   }
