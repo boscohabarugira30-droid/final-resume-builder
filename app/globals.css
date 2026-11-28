@@ -23,15 +23,12 @@ body {
 }
 
 @media print {
-  @page {
-    margin: 0;
-  }
-
   html,
   body {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+    height: auto !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -39,6 +36,21 @@ body {
 
   .no-print {
     display: none !important;
+  }
+
+  .print-reset-wrapper {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-scale-reset {
+    transform: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
   }
 
   #resume-document,
