@@ -52,7 +52,6 @@ async function fetchRwandaReliefWebJobs(): Promise<NormalizedJob[]> {
     const desc = extractTag(item, "description");
     const author = extractTag(item, "author") || extractTag(item, "dc:creator");
 
-    // ReliefWeb titles often look like "Rwanda: Job Title - Organization"
     const cleanedTitle = rawTitle.replace(/^Rwanda:\s*/i, "");
     const parts = cleanedTitle.split(" - ");
     const title = parts.length > 1 ? parts.slice(0, -1).join(" - ").trim() : cleanedTitle;
@@ -88,7 +87,6 @@ async function fetchSupabaseRwandaJobs(): Promise<NormalizedJob[]> {
       next: { revalidate: 300 },
       headers: {
         apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
       },
     }
   );
