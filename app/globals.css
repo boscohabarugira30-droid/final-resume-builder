@@ -22,22 +22,17 @@ body {
   font-family: var(--font-sans);
 }
 
-/* --- PRODUCTION A4 PRINT STYLES (MULTI-PAGE SAFE) --- */
 @media print {
   @page {
-    size: A4 portrait;
     margin: 0;
   }
 
   html,
   body {
-    width: 210mm !important;
-    height: auto !important;
-    min-height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
     background: #ffffff !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -48,9 +43,6 @@ body {
 
   #resume-document,
   #cover-letter-document {
-    width: 210mm !important;
-    min-height: 297mm !important;
-    height: auto !important;
     margin: 0 auto !important;
     box-shadow: none !important;
     transform: none !important;
