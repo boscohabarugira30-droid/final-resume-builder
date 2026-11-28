@@ -22,7 +22,6 @@ const PLATFORM_CONFIG = {
 // ─── Types ────────────────────────────────────────────────────────────────────
 type PageSizeId = "a4" | "letter";
 type TemplateCategory = "modern" | "minimalist" | "executive" | "creative" | "technical";
-type CoreSectionKey = "summary" | "experience" | "projects" | "achievements" | "skills" | "education" | "certifications" | "languages";
 
 interface ResumeData {
   name: string; role: string; email: string; phone: string;
@@ -44,6 +43,7 @@ interface CustomSection { id: string; title: string; content: string; }
 interface SavedResume {
   id: string; name: string; data: ResumeData; template: string;
   themeColor: string; fontFamily: string; density: string; pageSize: PageSizeId;
+  photo?: string | null; showPhoto?: boolean; showQR?: boolean;
   sectionOrder: string[]; sectionLabels: Record<string, string>;
   customSections: CustomSection[]; savedAt: string;
 }
@@ -58,6 +58,85 @@ interface CourseItem {
   id: string; title: string; level: string; duration: string;
   summary: string; skills: string[]; modules: string[];
   freeResourceName: string; freeResourceUrl: string; accent: string;
+}
+
+// ─── Pure Undo/Redo History Reducer (React Strict Mode Safe) ──────────────────
+interface HistoryState {
+  past: ResumeData[];
+  present: ResumeData;
+  future: ResumeData[];
+}
+
+type HistoryAction =
+  | { type: "UPDATE_FIELD"; key: keyof ResumeData; value: string }
+  | { type: "SET_ALL"; data: ResumeData; recordHistory?: boolean }
+  | { type: "UNDO" }
+  | { type: "REDO" };
+
+function historyReducer(state: HistoryState, action: HistoryAction): HistoryState {
+  switch (action.type) {
+    case "UPDATE_FIELD": {
+      if (state.present[action.key] === action.value) return state;
+      return {
+        past: [...state.past.slice(-24), state.present],
+        present: { ...state.present, [action.key]: action.value },
+        future: [],
+      };
+    }
+    case "SET_ALL": {
+      return {
+        past: action.recordHistory ? [...state.past.slice(-24), state.present] : state.past,
+        present: action.data,
+        future: [],
+      };
+    }
+    case "UNDO": {
+      if (state.past.length === 0) return state;
+      const previous = state.past[state.past.length - 1];
+      return {
+        past: state.past.slice(0, -1),
+        present: previous,
+        future: [state.present, ...state.future],
+      };
+    }
+    case "REDO": {
+      if (state.future.length === 0) return state;
+      const next = state.future[0];
+      return {
+        past: [...state.past, state.present],
+        present: next,
+        future: state.future.slice(1),
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+// ─── Resize Uploaded Photo to Persistent Base64 Data URL (Max 400px) ──────────
+function resizeImageToDataURL(file: File, maxSize = 400): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(String(reader.result));
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = reject;
+      img.src = String(reader.result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 // ─── Constants: 10 Genuinely Distinct Templates (Zero Duplicates) ─────────────
@@ -392,6 +471,34 @@ function triggerDownload(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+// ─── Popup-Free Native PDF Print Helper ───────────────────────────────────────
+function exportDocumentPDF(_docId: string, pageSizeId: PageSizeId) {
+  const styleId = "bosco-dynamic-page-size";
+  let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.id = styleId;
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `@media print { @page { size: ${pageSizeId === "letter" ? "letter portrait" : "A4 portrait"}; margin: 0; } }`;
+  window.print();
+}
+
+function exportResumeDOCX(data: ResumeData, sectionOrder: string[], labels: Record<string, string>, customSections: CustomSection[]) {
+  const esc = (s: string) => stripMarkdown(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const blocks = sectionOrder.map(key => {
+    if (key.startsWith("custom:")) {
+      const sec = customSections.find(s => s.id === key.slice(7));
+      return sec && (sec.title || sec.content) ? `<h2>${esc(sec.title || "Section")}</h2><p>${esc(sec.content)}</p>` : "";
+    }
+    const val = (data as any)[key];
+    return val && String(val).trim() ? `<h2>${esc(labels[key] || key)}</h2><p>${esc(String(val))}</p>` : "";
+  }).join("");
+
+  const html = `<h1>${esc(data.name)}</h1><p><strong>${esc(data.role)}</strong> · ${esc([data.email, data.phone, data.location, data.linkedin, data.website].filter(Boolean).join(" | "))}</p>${blocks}`;
+  triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.doc`, buildWordDocHtml(data.name, html), "application/msword");
+}
+
 // ─── ATS & Grammar Analyzers ──────────────────────────────────────────────────
 function analyzeATS(data: ResumeData, jobDesc: string, template: TemplatePreset | undefined, customSections: CustomSection[]) {
   const resumeText = `${data.role} ${data.summary} ${data.experience} ${data.projects} ${data.skills} ${data.education} ${data.certifications} ${data.achievements} ${customSections.map(s => s.content).join(" ")}`.toLowerCase();
@@ -672,54 +779,7 @@ function RichTextarea({
   );
 }
 
-// ─── Document Export Helpers ──────────────────────────────────────────────────
-function exportDocumentPDF(docId: string, pageSizeId: PageSizeId) {
-  const el = document.getElementById(docId);
-  if (!el) return;
-  const ps = PAGE_SIZES[pageSizeId] || PAGE_SIZES.a4;
-  const clone = el.cloneNode(true) as HTMLElement;
-  clone.style.transform = "none";
-  clone.style.margin = "0 auto";
-  clone.style.width = `${ps.widthMm}mm`;
-  clone.style.minHeight = `${ps.minHeightMm}mm`;
-  clone.style.boxShadow = "none";
-
-  const styleTexts: string[] = [];
-  Array.from(document.styleSheets).forEach(sheet => {
-    try { styleTexts.push(Array.from(sheet.cssRules).map(r => r.cssText).join("\n")); } catch {}
-  });
-
-  const w = window.open("", "_blank", "width=920,height=1200");
-  if (!w) { window.print(); return; }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Export</title>
-  <script src="https://cdn.tailwindcss.com"><\/script>
-  <style>${styleTexts.join("\n")}
-  @page{size:${pageSizeId === "letter" ? "letter portrait" : "A4 portrait"};margin:0}
-  html,body{margin:0;padding:0;background:#fff;width:${ps.widthMm}mm}
-  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-  </style></head><body>${clone.outerHTML}
-  <script>window.onload=function(){setTimeout(function(){window.print();},850);};<\/script>
-  </body></html>`);
-  w.document.close();
-}
-
-function exportResumeDOCX(data: ResumeData, sectionOrder: string[], labels: Record<string, string>, customSections: CustomSection[]) {
-  const esc = (s: string) => stripMarkdown(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const blocks = sectionOrder.map(key => {
-    if (key.startsWith("custom:")) {
-      const sec = customSections.find(s => s.id === key.slice(7));
-      return sec && (sec.title || sec.content) ? `<h2>${esc(sec.title || "Section")}</h2><p>${esc(sec.content)}</p>` : "";
-    }
-    const val = (data as any)[key];
-    return val && String(val).trim() ? `<h2>${esc(labels[key] || key)}</h2><p>${esc(String(val))}</p>` : "";
-  }).join("");
-
-  const html = `<h1>${esc(data.name)}</h1><p><strong>${esc(data.role)}</strong> · ${esc([data.email, data.phone, data.location, data.linkedin, data.website].filter(Boolean).join(" | "))}</p>${blocks}`;
-  triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.doc`, buildWordDocHtml(data.name, html), "application/msword");
-}
-
 // ─── Unified Dynamic Resume Renderer (All 10 Distinct Templates) ──────────────
-// Every template shows LinkedIn + Website, respects custom sectionLabels, and follows exact sectionOrder!
 function ResumeRenderer({
   data, preset, themeColor, photo, showPhoto, sectionOrder, customSections,
   showQR, labels, fontStack, densityId, pageSizeId, idAttr = "resume-document",
@@ -741,7 +801,6 @@ function ResumeRenderer({
     minHeight: `${ps.minHeightMm}mm`,
   };
 
-  // Contact items (always includes LinkedIn & Website when present)
   const contactItems = [
     data.email ? { icon: <Mail size={10} />, text: data.email } : null,
     data.phone ? { icon: <Phone size={10} />, text: data.phone } : null,
@@ -750,7 +809,6 @@ function ResumeRenderer({
     data.website ? { icon: <ExternalLink size={10} />, text: data.website } : null,
   ].filter(Boolean) as { icon: React.ReactNode; text: string }[];
 
-  // Build ordered list of visible sections
   const resolvedSections = sectionOrder
     .map(key => {
       if (key.startsWith("custom:")) {
@@ -1008,7 +1066,7 @@ function ResumeRenderer({
         <div className={`flex-1 ${dens.pad}`}>
           <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5 mb-6">
             <div className="flex items-center gap-4">
-              {activePhoto && <img src={activePhoto} alt={data.name} className="w-18 h-18 rounded-xl object-cover border border-slate-200 shrink-0" />}
+              {activePhoto && <img src={activePhoto} alt={data.name} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />}
               <div>
                 <h1 className="text-3xl font-black uppercase tracking-tighter">{data.name}</h1>
                 <p className="text-xs font-black uppercase tracking-widest mt-1" style={{ color: themeColor }}>{data.role}</p>
@@ -1308,13 +1366,27 @@ export default function BoscoResumeApp() {
   const [contactMsg, setContactMsg] = useState("");
   const [contactSent, setContactSent] = useState(false);
 
-  // Editor state
+  // Editor state (Pure useReducer Undo/Redo)
   const [editorStep, setEditorStep] = useState<"profile" | "content" | "design" | "sections">("profile");
   const [mobilePane, setMobilePane] = useState<"edit" | "preview" | "tools">("edit");
   const [toolsOpen, setToolsOpen] = useState(true);
-  const [data, setData] = useState<ResumeData>(ROLE_EXAMPLES.analyst.data);
-  const [past, setPast] = useState<ResumeData[]>([]);
-  const [future, setFuture] = useState<ResumeData[]>([]);
+  const [history, dispatchHistory] = useReducer(historyReducer, {
+    past: [],
+    present: ROLE_EXAMPLES.analyst.data,
+    future: [],
+  });
+  const data = history.present;
+  const past = history.past;
+  const future = history.future;
+
+  const setData = useCallback((next: ResumeData | ((prev: ResumeData) => ResumeData)) => {
+    if (typeof next === "function") {
+      dispatchHistory({ type: "SET_ALL", data: next(history.present), recordHistory: true });
+    } else {
+      dispatchHistory({ type: "SET_ALL", data: next, recordHistory: true });
+    }
+  }, [history.present]);
+
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [sectionLabels, setSectionLabels] = useState<Record<string, string>>(DEFAULT_LABELS);
   const [customSections, setCustomSections] = useState<CustomSection[]>([]);
@@ -1335,28 +1407,11 @@ export default function BoscoResumeApp() {
   }, []);
 
   const update = useCallback((key: keyof ResumeData, val: string) => {
-    setData(prev => {
-      setPast(p => [...p.slice(-24), prev]);
-      setFuture([]);
-      return { ...prev, [key]: val };
-    });
+    dispatchHistory({ type: "UPDATE_FIELD", key, value: val });
   }, []);
 
-  const undo = () => {
-    if (!past.length) return;
-    const prev = past[past.length - 1];
-    setFuture(f => [data, ...f]);
-    setPast(p => p.slice(0, -1));
-    setData(prev);
-  };
-
-  const redo = () => {
-    if (!future.length) return;
-    const next = future[0];
-    setPast(p => [...p, data]);
-    setFuture(f => f.slice(1));
-    setData(next);
-  };
+  const undo = () => dispatchHistory({ type: "UNDO" });
+  const redo = () => dispatchHistory({ type: "REDO" });
 
   const selectTemplate = (preset: TemplatePreset) => {
     setTemplateId(preset.id);
@@ -1366,9 +1421,8 @@ export default function BoscoResumeApp() {
   const loadExample = (key: string, goEditor = false) => {
     const ex = ROLE_EXAMPLES[key];
     if (!ex) return;
-    setPast(p => [...p.slice(-15), data]);
+    dispatchHistory({ type: "SET_ALL", data: ex.data, recordHistory: true });
     setActiveExampleKey(key);
-    setData(ex.data);
     setPhoto(ex.photo);
     setShowPhoto(true);
     if (goEditor) setView("editor");
@@ -1430,24 +1484,30 @@ export default function BoscoResumeApp() {
     if (view === "landing") return;
     const timer = setInterval(() => {
       try {
-        localStorage.setItem("bosco_resume_autosave_v4", JSON.stringify({ data, templateId, themeColor, fontId, densityId, pageSizeId, sectionOrder, sectionLabels, customSections }));
+        localStorage.setItem(
+          "bosco_resume_autosave_v4",
+          JSON.stringify({ data, templateId, themeColor, fontId, densityId, pageSizeId, photo, showPhoto, showQR, sectionOrder, sectionLabels, customSections })
+        );
         setLastSaved(new Date());
       } catch {}
     }, 5000);
     return () => clearInterval(timer);
-  }, [view, data, templateId, themeColor, fontId, densityId, pageSizeId, sectionOrder, sectionLabels, customSections]);
+  }, [view, data, templateId, themeColor, fontId, densityId, pageSizeId, photo, showPhoto, showQR, sectionOrder, sectionLabels, customSections]);
 
   const restoreAutosave = () => {
     try {
       const auto = localStorage.getItem("bosco_resume_autosave_v4");
       if (auto) {
         const p = JSON.parse(auto);
-        if (p.data) setData(p.data);
+        if (p.data) dispatchHistory({ type: "SET_ALL", data: p.data, recordHistory: false });
         if (p.templateId) setTemplateId(p.templateId);
         if (p.themeColor) setThemeColor(p.themeColor);
         if (p.fontId) setFontId(p.fontId);
         if (p.densityId) setDensityId(p.densityId);
         if (p.pageSizeId) setPageSizeId(p.pageSizeId);
+        if (p.photo !== undefined) setPhoto(p.photo);
+        if (typeof p.showPhoto === "boolean") setShowPhoto(p.showPhoto);
+        if (typeof p.showQR === "boolean") setShowQR(p.showQR);
         if (p.sectionOrder) setSectionOrder(p.sectionOrder);
         if (p.sectionLabels) setSectionLabels(p.sectionLabels);
         if (p.customSections) setCustomSections(p.customSections);
@@ -1463,6 +1523,7 @@ export default function BoscoResumeApp() {
     const entry: SavedResume = {
       id: Date.now().toString(), name: title, data, template: templateId, themeColor,
       fontFamily: fontId, density: densityId, pageSize: pageSizeId,
+      photo, showPhoto, showQR,
       sectionOrder, sectionLabels, customSections, savedAt: new Date().toISOString(),
     };
     const updated = [entry, ...saves.filter(s => s.name !== title)].slice(0, 15);
@@ -1639,7 +1700,7 @@ export default function BoscoResumeApp() {
               {visibleTemplates.map(preset => (
                 <div
                   key={preset.id}
-                  onClick={() => { selectTemplate(preset); setData(activeExample.data); setPhoto(activeExample.photo); setShowPhoto(true); setView("editor"); }}
+                  onClick={() => { selectTemplate(preset); dispatchHistory({ type: "SET_ALL", data: activeExample.data, recordHistory: true }); setPhoto(activeExample.photo); setShowPhoto(true); setView("editor"); }}
                   className={`group cursor-pointer flex-none w-[250px] sm:w-[285px] snap-start rounded-2xl border p-3 transition-all hover:shadow-xl hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
                 >
                   <div className={`aspect-[210/297] rounded-xl overflow-hidden relative flex items-start justify-center ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
@@ -1810,7 +1871,25 @@ export default function BoscoResumeApp() {
             <div className={`p-3 rounded-xl border flex items-center gap-3 ${dark ? "bg-slate-800/60 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
               <div className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center relative border shrink-0 ${dark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}>
                 {photo ? <img src={photo} alt="Profile" className="w-full h-full object-cover" /> : <Camera size={16} className="text-slate-400" />}
-                <input type="file" accept="image/*" aria-label="Upload photo" className="absolute inset-0 opacity-0 cursor-pointer" onChange={e => { const f = e.target.files?.[0]; if (f) { setPhoto(URL.createObjectURL(f)); setShowPhoto(true); } }} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label="Upload photo"
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  onChange={async e => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      try {
+                        const dataUrl = await resizeImageToDataURL(f, 400);
+                        setPhoto(dataUrl);
+                        setShowPhoto(true);
+                        notify("Photo saved to draft");
+                      } catch {
+                        notify("Could not read image file");
+                      }
+                    }
+                  }}
+                />
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => setShowPhoto(!showPhoto)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${showPhoto ? "bg-blue-600 text-white" : (dark ? "bg-slate-700" : "bg-white border border-slate-200")}`}>{showPhoto ? "Photo On" : "Photo Off"}</button>
@@ -1882,10 +1961,9 @@ export default function BoscoResumeApp() {
           <div className="space-y-4">
             <div className="flex gap-2">
               <button type="button" onClick={() => saveVersion(`${data.name} (Copy ${saves.length + 1})`)} className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${dark ? "border-slate-700" : "bg-white border-slate-200"}`}><Copy size={13} /> Duplicate</button>
-              <button type="button" onClick={() => triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.json`, JSON.stringify({ data, templateId, themeColor, fontId, densityId, pageSizeId, sectionOrder, sectionLabels, customSections }, null, 2), "application/json")} className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${dark ? "border-slate-700" : "bg-white border-slate-200"}`}><FileDown size={13} /> JSON</button>
+              <button type="button" onClick={() => triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.json`, JSON.stringify({ data, templateId, themeColor, fontId, densityId, pageSizeId, photo, showPhoto, showQR, sectionOrder, sectionLabels, customSections }, null, 2), "application/json")} className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${dark ? "border-slate-700" : "bg-white border-slate-200"}`}><FileDown size={13} /> JSON</button>
             </div>
 
-            {/* Unified Reorder & Rename All Sections */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-black">Order &amp; Rename Sections (Applies to All Templates)</p>
@@ -1956,7 +2034,7 @@ export default function BoscoResumeApp() {
     );
 
     return (
-      <div className={`flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
+      <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
         {toastEl}
 
         <header className={`h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
@@ -1979,7 +2057,7 @@ export default function BoscoResumeApp() {
                       <div key={s.id} className={`flex items-center gap-2 p-2 rounded-xl border text-xs ${dark ? "border-slate-800 bg-slate-800/50" : "border-slate-100 bg-slate-50"}`}>
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.themeColor }} />
                         <div className="flex-1 min-w-0"><p className="font-bold truncate">{s.name}</p><p className="text-[10px] text-slate-400">{new Date(s.savedAt).toLocaleDateString()}</p></div>
-                        <button type="button" onClick={() => { setData(s.data); setTemplateId(s.template); setThemeColor(s.themeColor); setFontId(s.fontFamily || "sans"); setDensityId(s.density || "balanced"); setPageSizeId(s.pageSize || "a4"); if (s.sectionOrder) setSectionOrder(s.sectionOrder); if (s.sectionLabels) setSectionLabels(s.sectionLabels); setCustomSections(s.customSections || []); setSavesOpen(false); notify(`Loaded "${s.name}"`); }} className="text-blue-600 font-bold">Load</button>
+                        <button type="button" onClick={() => { dispatchHistory({ type: "SET_ALL", data: s.data, recordHistory: true }); setTemplateId(s.template); setThemeColor(s.themeColor); setFontId(s.fontFamily || "sans"); setDensityId(s.density || "balanced"); setPageSizeId(s.pageSize || "a4"); if (s.photo !== undefined) setPhoto(s.photo); if (typeof s.showPhoto === "boolean") setShowPhoto(s.showPhoto); if (typeof s.showQR === "boolean") setShowQR(s.showQR); if (s.sectionOrder) setSectionOrder(s.sectionOrder); if (s.sectionLabels) setSectionLabels(s.sectionLabels); setCustomSections(s.customSections || []); setSavesOpen(false); notify(`Loaded "${s.name}"`); }} className="text-blue-600 font-bold">Load</button>
                         <button type="button" onClick={() => deleteVersion(s.id)} className="text-slate-400 hover:text-red-500"><Trash2 size={12} /></button>
                       </div>
                     ))}
@@ -2001,14 +2079,14 @@ export default function BoscoResumeApp() {
           ))}
         </div>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="print-reset-wrapper flex-1 flex overflow-hidden">
           <aside className={`${mobilePane === "edit" ? "flex w-full" : "hidden"} md:flex flex-col md:w-[360px] lg:w-[390px] border-r overflow-y-auto p-4 sm:p-5 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
             {editorFormBody}
           </aside>
 
-          <main className={`${mobilePane === "preview" ? "flex w-full" : "hidden"} md:flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
-            <div className="w-full flex justify-center overflow-x-auto">
-              <div className="origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.72] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
+          <main className={`print-reset-wrapper ${mobilePane === "preview" ? "flex w-full" : "hidden"} md:flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
+            <div className="print-reset-wrapper w-full flex justify-center overflow-x-auto">
+              <div className="print-scale-reset origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.72] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
                 <ResumeRenderer
                   data={data} preset={activePreset} themeColor={themeColor} photo={photo} showPhoto={showPhoto}
                   sectionOrder={sectionOrder} customSections={customSections} showQR={showQR}
@@ -2033,7 +2111,7 @@ export default function BoscoResumeApp() {
   // 3. COVER LETTER STUDIO
   // ═══════════════════════════════════════════════════════════════════════════
   return (
-    <div className={`flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
+    <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
       {toastEl}
       <header className={`h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
         <div className="flex items-center gap-2">
@@ -2049,7 +2127,7 @@ export default function BoscoResumeApp() {
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      <div className="print-reset-wrapper flex-1 flex flex-col md:flex-row overflow-hidden">
         <aside className={`w-full md:w-[390px] border-r overflow-y-auto p-4 sm:p-5 space-y-3.5 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
           <div>
             <p className="text-xs font-bold mb-1.5">Layout</p>
@@ -2069,8 +2147,8 @@ export default function BoscoResumeApp() {
             <div key={key}><label className="block text-xs font-bold mb-1">{lbl}</label><textarea rows={3} value={data[key]} onChange={e => update(key, e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${inputCls}`} /></div>
           ))}
         </aside>
-        <main className={`flex-1 flex justify-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
-          <div className="origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.72] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
+        <main className={`print-reset-wrapper flex-1 flex justify-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
+          <div className="print-scale-reset origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.75] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
             <CoverLetterRenderer data={data} template={clTemplate} themeColor={themeColor} photo={photo} showPhoto={showPhoto} fontStack={fontStack} pageSizeId={pageSizeId} />
           </div>
         </main>
