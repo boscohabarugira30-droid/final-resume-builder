@@ -1,13 +1,15 @@
 // @ts-nocheck
 "use client";
 import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
+import Link from "next/link";
 import {
   Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera, Palette,
   Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin, Globe,
   CheckCircle, Search, X, Loader, Download, Save, FolderOpen, Moon, Sun,
   Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
   GripVertical, QrCode, Undo2, Redo2, FileDown, BookOpen, Target, Check,
-  Copy, GraduationCap, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp, ArrowDown
+  Copy, GraduationCap, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
+  ArrowDown, Briefcase, Menu
 } from "lucide-react";
 
 // ─── Brand & Future Monetization Config ───────────────────────────────────────
@@ -1357,6 +1359,7 @@ export default function BoscoResumeApp() {
   const [activeExampleKey, setActiveExampleKey] = useState<string>("analyst");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
 
   // Contact form state
@@ -1622,19 +1625,50 @@ export default function BoscoResumeApp() {
               <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center"><FileText size={16} /></div>
               <span>{PLATFORM_CONFIG.brandPrefix}<span className="text-blue-600">{PLATFORM_CONFIG.brandHighlight}</span></span>
             </div>
-            <div className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <a href="#templates" className="hover:text-blue-600">Templates</a>
-              <a href="#courses" className="hover:text-blue-600">Courses</a>
-              <a href="#tools" className="hover:text-blue-600">Features</a>
-              <a href="#contact" className="hover:text-blue-600">Contact Us</a>
-              <a href="#faq" className="hover:text-blue-600">FAQ</a>
+
+            {/* Desktop Navigation Links */}
+            <div className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
+              <Link href="/resume-help" className="hover:text-blue-600 transition-colors">Resume Help</Link>
+              <Link href="/jobs" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
+                <Briefcase size={13} className="text-blue-600" /> Live Jobs
+              </Link>
+              <a href="#courses" className="hover:text-blue-600 transition-colors">Courses</a>
+              <a href="#contact" className="hover:text-blue-600 transition-colors">Contact Us</a>
+              <a href="#faq" className="hover:text-blue-600 transition-colors">FAQ</a>
             </div>
+
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-xl border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
               <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
-              <button type="button" onClick={() => setView("editor")} className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Build My Resume</button>
+              <button type="button" onClick={() => setView("editor")} className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Build My Resume</button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label="Toggle menu"
+                className={`lg:hidden p-2 rounded-xl border ${dark ? "border-slate-700 text-slate-200" : "border-slate-200 text-slate-700"}`}
+              >
+                {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
+              </button>
             </div>
           </div>
+
+          {/* Mobile Dropdown Menu */}
+          {mobileMenuOpen && (
+            <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
+              <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Templates</a>
+              <Link href="/resume-help" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
+                <BookOpen size={15} className="text-blue-600" /> Resume Help &amp; Guides
+              </Link>
+              <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
+                <Briefcase size={15} className="text-blue-600" /> Live Jobs
+              </Link>
+              <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Courses</a>
+              <button type="button" onClick={() => { setMobileMenuOpen(false); setView("cover-letter"); }} className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Cover Letter Studio</button>
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Contact Us</a>
+              <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">FAQ</a>
+            </div>
+          )}
         </nav>
 
         {/* Hero with Floating Resumes */}
@@ -1648,16 +1682,18 @@ export default function BoscoResumeApp() {
                 Build a Better Resume. <span className="text-blue-600">Create Better Opportunities.</span>
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Customize every section title and order, preview 10 genuinely distinct layouts, learn in-demand career skills, and export clean PDF, DOCX, or TXT files on desktop or mobile.
+                Customize every section title and order, preview 10 genuinely distinct layouts, browse live job openings, and export clean PDF, DOCX, or TXT files on desktop or mobile.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                 <button type="button" onClick={() => setView("editor")} className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
                   Build My Resume <ChevronRight size={16} />
                 </button>
-                <a href="#templates" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>Explore Templates</a>
-                <a href="#courses" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
-                  <GraduationCap size={15} /> Courses
-                </a>
+                <Link href="/jobs" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>
+                  <Briefcase size={15} /> Live Jobs
+                </Link>
+                <Link href="/resume-help" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
+                  <BookOpen size={15} /> Resume Help
+                </Link>
               </div>
             </div>
             <div className="lg:col-span-6 relative flex justify-center items-center min-h-[300px]">
@@ -1825,8 +1861,10 @@ export default function BoscoResumeApp() {
 
         <footer className={`py-8 px-4 sm:px-8 border-t ${dark ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-white"}`}>
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-4">
               <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
+              <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
+              <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>
               <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="hover:text-blue-600 flex items-center gap-1"><Mail size={12} /> {PLATFORM_CONFIG.contactEmail}</a>
               <a href={PLATFORM_CONFIG.linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 flex items-center gap-1"><Linkedin size={12} /> LinkedIn</a>
             </div>
