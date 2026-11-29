@@ -9,10 +9,14 @@ import {
   Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
   GripVertical, QrCode, Undo2, Redo2, FileDown, BookOpen, Target, Check,
   Copy, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
-  ArrowDown, Briefcase, Menu, LogIn, Eye, Edit3, Crown, Lock
+  ArrowDown, Briefcase, Menu, LogIn, LogOut, Eye, Edit3, Crown, Lock
 } from "lucide-react";
 import {
   loadLocalSession,
+  saveLocalSession,
+  clearLocalSession,
+  fetchSupabaseUser,
+  signOutSupabase,
   getUserProfile,
   listCloudResumes,
   saveCloudResume,
@@ -1153,7 +1157,7 @@ function FloatingResumeCard({ example, accent, className = "" }: { example: { la
   );
 }
 
-// ─── Cover Letter Renderer (All 6 Templates Distinct) ─────────────────────────
+// ─── Cover Letter Renderer ────────────────────────────────────────────────────
 function CoverLetterRenderer({
   data, template, themeColor, photo, showPhoto, fontStack, pageSizeId,
 }: {
@@ -1281,7 +1285,7 @@ function CoverLetterRenderer({
   );
 }
 
-// ─── ATS & AI Assistant Drawer (With Daily Credit Metering) ───────────────────
+// ─── ATS & AI Assistant Drawer ────────────────────────────────────────────────
 function AssistantDrawer({
   data, templatePreset, customSections, onUpdate, dark,
   aiRemaining, aiLimit, planName, onConsumeAiCredit,
@@ -1522,7 +1526,7 @@ export default function BoscoResumeApp() {
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2800);
+    setTimeout(() => setToast(null), 3200);
   }, []);
 
   const update = useCallback((key: keyof ResumeData, val: string) => {
@@ -1532,29 +1536,67 @@ export default function BoscoResumeApp() {
   const undo = () => dispatchHistory({ type: "UNDO" });
   const redo = () => dispatchHistory({ type: "REDO" });
 
-  // Load Supabase session, profile, cloud resumes & today's AI usage on mount
+  // Handle BOTH email confirmation redirect (#access_token=...) AND existing saved session
   useEffect(() => {
-    const s = loadLocalSession();
-    if (s) {
-      setSession(s);
-      Promise.all([
-        getUserProfile(s.accessToken, s.user.id),
-        listCloudResumes(s.accessToken, s.user.id),
-        getTodayAiUsageCount(s.accessToken, s.user.id),
-      ]).then(([prof, resumes, used]) => {
+    const hydrateAccount = async (activeSession: AuthSession) => {
+      try {
+        const [prof, resumes, used] = await Promise.all([
+          getUserProfile(activeSession.accessToken, activeSession.user.id),
+          listCloudResumes(activeSession.accessToken, activeSession.user.id),
+          getTodayAiUsageCount(activeSession.accessToken, activeSession.user.id),
+        ]);
         if (prof) setProfile(prof);
         setCloudResumes(resumes);
         setAiUsedToday(used);
-      }).catch(() => {});
-    } else {
-      // Guest daily AI usage tracker
-      try {
-        const todayKey = `bosco_guest_ai_${new Date().toISOString().slice(0, 10)}`;
-        const used = Number(localStorage.getItem(todayKey) || "0");
-        setAiUsedToday(used);
       } catch {}
+    };
+
+    const initAuth = async () => {
+      if (typeof window !== "undefined" && window.location.hash.includes("access_token=")) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token") || undefined;
+        if (accessToken) {
+          const user = await fetchSupabaseUser(accessToken);
+          if (user) {
+            const newSession: AuthSession = { accessToken, refreshToken, user };
+            saveLocalSession(newSession);
+            setSession(newSession);
+            window.history.replaceState(null, "", window.location.pathname);
+            notify(`Email confirmed! Welcome, ${user.fullName || user.email}`);
+            await hydrateAccount(newSession);
+            return;
+          }
+        }
+      }
+
+      const existing = loadLocalSession();
+      if (existing) {
+        setSession(existing);
+        await hydrateAccount(existing);
+      } else {
+        try {
+          const todayKey = `bosco_guest_ai_${new Date().toISOString().slice(0, 10)}`;
+          const used = Number(localStorage.getItem(todayKey) || "0");
+          setAiUsedToday(used);
+        } catch {}
+      }
+    };
+
+    initAuth();
+  }, [notify]);
+
+  const handleSignOut = async () => {
+    if (session?.accessToken) {
+      await signOutSupabase(session.accessToken);
     }
-  }, []);
+    clearLocalSession();
+    setSession(null);
+    setProfile(null);
+    setCloudResumes([]);
+    setActiveCloudId(null);
+    notify("Signed out");
+  };
 
   const handleConsumeAiCredit = async (feature: string): Promise<boolean> => {
     if (aiUsedToday >= entitlements.dailyAiCredits) return false;
@@ -1784,6 +1826,7 @@ export default function BoscoResumeApp() {
 
   const checklist = calcChecklist(data);
   const inputCls = dark ? "bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400";
+  const displayName = profile?.full_name || session?.user.fullName || session?.user.email?.split("@")[0] || "Account";
 
   const toastEl = toast ? (
     <div className="fixed bottom-4 right-4 z-[110] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 no-print">
@@ -1867,11 +1910,11 @@ export default function BoscoResumeApp() {
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-xl border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
               <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
-              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>
+              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border ${session ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : (dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600")}`}>
                 {session ? (
                   <>
-                    <Crown size={13} className="text-blue-600" />
-                    <span className="max-w-[90px] truncate">{profile?.full_name || session.user.fullName || "Account"}</span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className="max-w-[100px] truncate">{displayName}</span>
                   </>
                 ) : (
                   <>
@@ -1894,7 +1937,7 @@ export default function BoscoResumeApp() {
           {mobileMenuOpen && (
             <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
-                {session ? <><Crown size={15} /> My Account ({entitlements.name})</> : <><LogIn size={15} /> Sign In / Create Account</>}
+                {session ? <><Crown size={15} /> {displayName} ({entitlements.name} Plan)</> : <><LogIn size={15} /> Sign In / Create Account</>}
               </Link>
               <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
                 <Briefcase size={15} className="text-blue-600" /> Rwanda &amp; Global Jobs + Waitlist
@@ -1906,9 +1949,59 @@ export default function BoscoResumeApp() {
               <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Templates</a>
               <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Courses</a>
               <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Contact Us</a>
+              {session && (
+                <button type="button" onClick={() => { setMobileMenuOpen(false); handleSignOut(); }} className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
+                  <LogOut size={15} /> Sign Out
+                </button>
+              )}
             </div>
           )}
         </nav>
+
+        {/* Signed-In Workspace Bar (Clearly distinguishes signed-in accounts from guests) */}
+        {session && (
+          <div className={`border-b ${dark ? "bg-slate-900 border-slate-800" : "bg-blue-50/70 border-blue-100"}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-black text-slate-900 dark:text-white">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  Welcome back, {displayName}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black uppercase">
+                  <Crown size={10} /> {entitlements.name} Plan
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 font-semibold">
+                  · {cloudResumes.length}/{entitlements.maxCloudResumes} Cloud Resumes
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 font-semibold">
+                  · {aiRemaining}/{entitlements.dailyAiCredits} AI Credits Today
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold ${dark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-blue-200 text-blue-700 hover:border-blue-400"}`}
+                >
+                  My Account
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setView("editor")}
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                >
+                  Open Cloud Editor
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 inline-flex items-center gap-1"
+                >
+                  <LogOut size={13} /> Sign Out
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <header className="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-22 grid lg:grid-cols-12 gap-10 items-center">
@@ -2344,7 +2437,13 @@ export default function BoscoResumeApp() {
         <header className={`h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button type="button" onClick={() => setView("landing")} aria-label="Back to home" className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><ArrowLeft size={16} /></button>
-            <div className="hidden sm:block"><p className="text-xs font-black">{PLATFORM_CONFIG.brandName}</p><p className="text-[10px] text-slate-400">{lastSaved ? `Saved ${lastSaved.toLocaleTimeString()}` : "Auto-save active"}</p></div>
+            <div className="hidden sm:block">
+              <p className="text-xs font-black flex items-center gap-1.5">
+                {PLATFORM_CONFIG.brandName}
+                {session && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">{displayName}</span>}
+              </p>
+              <p className="text-[10px] text-slate-400">{lastSaved ? `Saved ${lastSaved.toLocaleTimeString()}` : "Auto-save active"}</p>
+            </div>
             <button type="button" onClick={undo} disabled={!past.length} aria-label="Undo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Undo2 size={15} /></button>
             <button type="button" onClick={redo} disabled={!future.length} aria-label="Redo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Redo2 size={15} /></button>
           </div>
@@ -2381,7 +2480,6 @@ export default function BoscoResumeApp() {
                     </div>
                   </div>
 
-                  {/* Cloud Resumes */}
                   <div className="space-y-1.5 border-t border-slate-200 dark:border-slate-800 pt-2.5">
                     <div className="flex items-center justify-between text-[10px] font-black uppercase text-slate-400">
                       <span>Cloud ({cloudResumes.length}/{entitlements.maxCloudResumes})</span>
@@ -2408,7 +2506,6 @@ export default function BoscoResumeApp() {
                     </div>
                   </div>
 
-                  {/* Local Resumes */}
                   <div className="space-y-1.5 border-t border-slate-200 dark:border-slate-800 pt-2.5">
                     <p className="text-[10px] font-black uppercase text-slate-400">Browser Drafts ({saves.length})</p>
                     <div className="space-y-1.5 max-h-32 overflow-y-auto">
@@ -2485,7 +2582,7 @@ export default function BoscoResumeApp() {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. COVER LETTER STUDIO (MOBILE EDIT / PREVIEW + ALL 6 LAYOUTS)
+  // 3. COVER LETTER STUDIO
   // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
