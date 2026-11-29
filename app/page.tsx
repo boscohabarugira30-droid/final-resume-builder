@@ -3,14 +3,27 @@
 import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
 import Link from "next/link";
 import {
-  Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera, Palette,
-  Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin, Globe,
+  Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera,
+  Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin,
   CheckCircle, Search, X, Loader, Download, Save, FolderOpen, Moon, Sun,
   Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
   GripVertical, QrCode, Undo2, Redo2, FileDown, BookOpen, Target, Check,
   Copy, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
-  ArrowDown, Briefcase, Menu, LogIn, Eye, Edit3
+  ArrowDown, Briefcase, Menu, LogIn, Eye, Edit3, Crown, Lock
 } from "lucide-react";
+import {
+  loadLocalSession,
+  getUserProfile,
+  listCloudResumes,
+  saveCloudResume,
+  deleteCloudResume,
+  getTodayAiUsageCount,
+  logAiUsage,
+  type AuthSession,
+  type UserProfile,
+  type CloudResumeRecord,
+} from "@/lib/supabase-rest";
+import { getPlanEntitlements, isTemplateUnlocked } from "@/lib/plans";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -382,7 +395,7 @@ const STOP_WORDS = new Set([
 
 const FAQ_ITEMS = [
   { q: "Can I rename section titles and reorder sections on every template?", a: "Yes. Open the Sections tab in the editor to rename any heading (such as changing Work Experience to Career History) and drag or tap arrows to move any section—like placing Experience under Skills—across all 10 templates." },
-  { q: "Will my LinkedIn and portfolio links appear on every template?", a: "Yes. Whenever you enter a LinkedIn URL or website in the Profile tab, it renders cleanly in the contact block of all 10 templates." },
+  { q: "How does Cloud Sync work?", a: "Sign in with your free Bosco Resume account to save resumes directly to your private cloud workspace, access them from phone or laptop, and track your daily AI credits." },
   { q: "Can I export both visual PDF/DOCX and plain-text TXT versions?", a: "Yes. Export A4 or US Letter PDFs, Word-compatible DOCX files, plain-text TXT for strict portals, or JSON backups." },
   { q: "Are the courses in the Learning Hub free to start?", a: "Yes. Every learning track includes a structured module roadmap and links directly to reputable free platforms like Kaggle Learn, Cisco Skills for All, freeCodeCamp, and Microsoft Learn." },
 ];
@@ -473,7 +486,6 @@ function triggerDownload(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-// ─── Popup-Free Native PDF Print Helper ───────────────────────────────────────
 function exportDocumentPDF(_docId: string, pageSizeId: PageSizeId) {
   const styleId = "bosco-dynamic-page-size";
   let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
@@ -781,7 +793,7 @@ function RichTextarea({
   );
 }
 
-// ─── Unified Dynamic Resume Renderer (All 10 Distinct Templates) ──────────────
+// ─── Unified Dynamic Resume Renderer ──────────────────────────────────────────
 function ResumeRenderer({
   data, preset, themeColor, photo, showPhoto, sectionOrder, customSections,
   showQR, labels, fontStack, densityId, pageSizeId, idAttr = "resume-document",
@@ -1178,7 +1190,6 @@ function CoverLetterRenderer({
     </>
   );
 
-  // 1. Minimal
   if (template === "cl-minimal") {
     return (
       <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
@@ -1198,7 +1209,6 @@ function CoverLetterRenderer({
     );
   }
 
-  // 2. Corporate (Centered Double Rule)
   if (template === "cl-corporate") {
     return (
       <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
@@ -1214,7 +1224,6 @@ function CoverLetterRenderer({
     );
   }
 
-  // 3. Bold (Left Accent Stripe)
   if (template === "cl-bold") {
     return (
       <div id="cover-letter-document" style={style} className="bg-white text-slate-900 flex">
@@ -1236,7 +1245,6 @@ function CoverLetterRenderer({
     );
   }
 
-  // 4. Elegant (Serif Editorial)
   if (template === "cl-elegant") {
     return (
       <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
@@ -1252,7 +1260,6 @@ function CoverLetterRenderer({
     );
   }
 
-  // 5 & 6. Modern & Executive (Full Colored Header Banner)
   return (
     <div id="cover-letter-document" style={style} className="bg-white text-slate-900 flex flex-col">
       <div className="px-12 py-9 text-white flex items-center justify-between gap-4" style={{ backgroundColor: themeColor }}>
@@ -1274,12 +1281,15 @@ function CoverLetterRenderer({
   );
 }
 
-// ─── ATS & AI Assistant Drawer ────────────────────────────────────────────────
+// ─── ATS & AI Assistant Drawer (With Daily Credit Metering) ───────────────────
 function AssistantDrawer({
   data, templatePreset, customSections, onUpdate, dark,
+  aiRemaining, aiLimit, planName, onConsumeAiCredit,
 }: {
   data: ResumeData; templatePreset: TemplatePreset; customSections: CustomSection[];
   onUpdate: (k: keyof ResumeData, v: string) => void; dark: boolean;
+  aiRemaining: number; aiLimit: number; planName: string;
+  onConsumeAiCredit: (feature: string) => Promise<boolean>;
 }) {
   const [tab, setTab] = useState<"ats" | "ai" | "proof">("ats");
   const [jobDesc, setJobDesc] = useState("");
@@ -1288,11 +1298,18 @@ function AssistantDrawer({
   const [aiDraft, setAiDraft] = useState<{ summary: string; experience: string; note: string } | null>(null);
   const [editedSummary, setEditedSummary] = useState("");
   const [editedExp, setEditedExp] = useState("");
+  const [creditWarning, setCreditWarning] = useState<string | null>(null);
 
   const checklist = calcChecklist(data);
   const grammarIssues = checkGrammar(data);
 
   const runAICoach = async () => {
+    setCreditWarning(null);
+    const allowed = await onConsumeAiCredit(jobDesc.trim() ? "tailor_job" : "resume_coach");
+    if (!allowed) {
+      setCreditWarning(`You have reached today's ${aiLimit} AI credits on the ${planName} plan. Upgrade to Bosco Plus for 25 daily credits.`);
+      return;
+    }
     setAiLoading(true);
     const out = await generateTruthfulAISuggestions(data, jobDesc);
     setAiDraft(out);
@@ -1360,7 +1377,20 @@ function AssistantDrawer({
 
         {tab === "ai" && (
           <div className="space-y-4">
-            <div className={`p-3.5 rounded-2xl border ${card} space-y-1`}><p className="text-xs font-bold">Truthful Resume Assistant</p><p className="text-[11px] text-slate-500">Refines wording without inventing employers, degrees, or unverified metrics.</p></div>
+            <div className={`p-3.5 rounded-2xl border ${card} space-y-1.5`}>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold">Truthful Resume Assistant</p>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-600/10 text-blue-600">
+                  {aiRemaining}/{aiLimit} credits left
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500">Refines wording without inventing employers, degrees, or unverified metrics.</p>
+            </div>
+            {creditWarning && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
+                {creditWarning}
+              </div>
+            )}
             <button type="button" onClick={runAICoach} disabled={aiLoading} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2">
               {aiLoading ? <><Loader size={13} className="animate-spin" /> Reviewing...</> : <><Wand2 size={13} /> Suggest Improvements</>}
             </button>
@@ -1427,6 +1457,14 @@ export default function BoscoResumeApp() {
   const [showQR, setShowQR] = useState(false);
   const [dark, setDark] = useState(false);
 
+  // Account, Cloud Sync & Plan Entitlements State
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [cloudResumes, setCloudResumes] = useState<CloudResumeRecord[]>([]);
+  const [activeCloudId, setActiveCloudId] = useState<string | null>(null);
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const [aiUsedToday, setAiUsedToday] = useState(0);
+
   // Landing state
   const [selectedCategory, setSelectedCategory] = useState<"all" | TemplateCategory>("all");
   const [activeExampleKey, setActiveExampleKey] = useState<string>("analyst");
@@ -1476,12 +1514,15 @@ export default function BoscoResumeApp() {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const entitlements = getPlanEntitlements(profile?.plan);
   const activePreset = RESUME_TEMPLATES.find(t => t.id === templateId) || RESUME_TEMPLATES[0];
   const fontStack = FONT_OPTIONS.find(f => f.id === fontId)?.stack || FONT_OPTIONS[0].stack;
+  const currentTemplateUnlocked = isTemplateUnlocked(templateId, profile?.plan);
+  const aiRemaining = Math.max(0, entitlements.dailyAiCredits - aiUsedToday);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    setTimeout(() => setToast(null), 2800);
   }, []);
 
   const update = useCallback((key: keyof ResumeData, val: string) => {
@@ -1490,6 +1531,117 @@ export default function BoscoResumeApp() {
 
   const undo = () => dispatchHistory({ type: "UNDO" });
   const redo = () => dispatchHistory({ type: "REDO" });
+
+  // Load Supabase session, profile, cloud resumes & today's AI usage on mount
+  useEffect(() => {
+    const s = loadLocalSession();
+    if (s) {
+      setSession(s);
+      Promise.all([
+        getUserProfile(s.accessToken, s.user.id),
+        listCloudResumes(s.accessToken, s.user.id),
+        getTodayAiUsageCount(s.accessToken, s.user.id),
+      ]).then(([prof, resumes, used]) => {
+        if (prof) setProfile(prof);
+        setCloudResumes(resumes);
+        setAiUsedToday(used);
+      }).catch(() => {});
+    } else {
+      // Guest daily AI usage tracker
+      try {
+        const todayKey = `bosco_guest_ai_${new Date().toISOString().slice(0, 10)}`;
+        const used = Number(localStorage.getItem(todayKey) || "0");
+        setAiUsedToday(used);
+      } catch {}
+    }
+  }, []);
+
+  const handleConsumeAiCredit = async (feature: string): Promise<boolean> => {
+    if (aiUsedToday >= entitlements.dailyAiCredits) return false;
+    setAiUsedToday(prev => prev + 1);
+    if (session) {
+      await logAiUsage(session.accessToken, session.user.id, feature);
+    } else {
+      try {
+        const todayKey = `bosco_guest_ai_${new Date().toISOString().slice(0, 10)}`;
+        localStorage.setItem(todayKey, String(aiUsedToday + 1));
+      } catch {}
+    }
+    return true;
+  };
+
+  const handleSaveToCloud = async () => {
+    if (!session) {
+      notify("Sign in to save resumes to your cloud account.");
+      return;
+    }
+    if (!activeCloudId && cloudResumes.length >= entitlements.maxCloudResumes) {
+      notify(`Cloud limit reached (${entitlements.maxCloudResumes} resumes on ${entitlements.name} plan).`);
+      return;
+    }
+    setCloudSaving(true);
+    try {
+      const title = saveName.trim() || `${data.name || "Untitled"} - ${activePreset.name}`;
+      const saved = await saveCloudResume(session.accessToken, {
+        id: activeCloudId || undefined,
+        userId: session.user.id,
+        title,
+        templateId,
+        themeColor,
+        resumeJson: {
+          data,
+          fontId,
+          densityId,
+          pageSizeId,
+          photo,
+          showPhoto,
+          showQR,
+          sectionOrder,
+          sectionLabels,
+          customSections,
+        },
+      });
+      setActiveCloudId(saved.id);
+      setCloudResumes(prev => [saved, ...prev.filter(r => r.id !== saved.id)]);
+      setSaveName("");
+      notify(`Saved "${saved.title}" to Cloud`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Cloud save failed");
+    } finally {
+      setCloudSaving(false);
+    }
+  };
+
+  const handleLoadCloudResume = (record: CloudResumeRecord) => {
+    const j = record.resume_json as any;
+    if (j?.data) dispatchHistory({ type: "SET_ALL", data: j.data, recordHistory: true });
+    if (record.template_id) setTemplateId(record.template_id);
+    if (record.theme_color) setThemeColor(record.theme_color);
+    if (j?.fontId) setFontId(j.fontId);
+    if (j?.densityId) setDensityId(j.densityId);
+    if (j?.pageSizeId) setPageSizeId(j.pageSizeId);
+    if (j?.photo !== undefined) setPhoto(j.photo);
+    if (typeof j?.showPhoto === "boolean") setShowPhoto(j.showPhoto);
+    if (typeof j?.showQR === "boolean") setShowQR(j.showQR);
+    if (j?.sectionOrder) setSectionOrder(j.sectionOrder);
+    if (j?.sectionLabels) setSectionLabels(j.sectionLabels);
+    if (j?.customSections) setCustomSections(j.customSections);
+    setActiveCloudId(record.id);
+    setSavesOpen(false);
+    notify(`Loaded "${record.title}" from Cloud`);
+  };
+
+  const handleDeleteCloudResume = async (resumeId: string) => {
+    if (!session) return;
+    try {
+      await deleteCloudResume(session.accessToken, resumeId);
+      setCloudResumes(prev => prev.filter(r => r.id !== resumeId));
+      if (activeCloudId === resumeId) setActiveCloudId(null);
+      notify("Deleted cloud resume");
+    } catch {
+      notify("Could not delete cloud resume");
+    }
+  };
 
   const selectTemplate = (preset: TemplatePreset) => {
     setTemplateId(preset.id);
@@ -1608,7 +1760,7 @@ export default function BoscoResumeApp() {
     setSaves(updated);
     localStorage.setItem("bosco_resume_versions_v4", JSON.stringify(updated));
     setSaveName("");
-    notify(`Saved "${title}"`);
+    notify(`Saved "${title}" locally`);
   };
 
   const deleteVersion = (id: string) => {
@@ -1715,8 +1867,17 @@ export default function BoscoResumeApp() {
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-xl border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
               <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
-              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>
-                <LogIn size={13} /> Sign In
+              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>
+                {session ? (
+                  <>
+                    <Crown size={13} className="text-blue-600" />
+                    <span className="max-w-[90px] truncate">{profile?.full_name || session.user.fullName || "Account"}</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn size={13} /> Sign In
+                  </>
+                )}
               </Link>
               <button type="button" onClick={() => setView("editor")} className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Build My Resume</button>
               <button
@@ -1733,7 +1894,7 @@ export default function BoscoResumeApp() {
           {mobileMenuOpen && (
             <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
-                <LogIn size={15} /> Sign In / Create Account
+                {session ? <><Crown size={15} /> My Account ({entitlements.name})</> : <><LogIn size={15} /> Sign In / Create Account</>}
               </Link>
               <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
                 <Briefcase size={15} className="text-blue-600" /> Rwanda &amp; Global Jobs + Waitlist
@@ -1759,7 +1920,7 @@ export default function BoscoResumeApp() {
                 Build a Better Resume. <span className="text-blue-600">Create Better Opportunities.</span>
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Customize every section title and order, preview 10 genuinely distinct layouts, explore live Rwanda &amp; global job openings, and export clean PDF, DOCX, or TXT files on desktop or mobile.
+                Customize every section title and order, sync resumes to your cloud account, explore live Rwanda &amp; global job openings, and export clean PDF, DOCX, or TXT files.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                 <button type="button" onClick={() => setView("editor")} className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
@@ -1809,31 +1970,41 @@ export default function BoscoResumeApp() {
             </div>
 
             <div ref={sliderRef} className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth" style={{ scrollbarWidth: "none" }}>
-              {visibleTemplates.map(preset => (
-                <div
-                  key={preset.id}
-                  onClick={() => { selectTemplate(preset); dispatchHistory({ type: "SET_ALL", data: activeExample.data, recordHistory: true }); setPhoto(activeExample.photo); setShowPhoto(true); setView("editor"); }}
-                  className={`group cursor-pointer flex-none w-[250px] sm:w-[285px] snap-start rounded-2xl border p-3 transition-all hover:shadow-xl hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
-                >
-                  <div className={`aspect-[210/297] rounded-xl overflow-hidden relative flex items-start justify-center ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-                    <div className="origin-top scale-[0.30] sm:scale-[0.33] pointer-events-none shadow-md">
-                      <ResumeRenderer
-                        idAttr={`preview-${preset.id}`} data={activeExample.data} preset={preset}
-                        themeColor={preset.accent} photo={activeExample.photo} showPhoto={true}
-                        sectionOrder={DEFAULT_SECTION_ORDER} customSections={[]} showQR={false}
-                        labels={DEFAULT_LABELS} fontStack={fontStack} densityId="balanced" pageSizeId="a4"
-                      />
+              {visibleTemplates.map(preset => {
+                const isFreeTpl = isTemplateUnlocked(preset.id, "free");
+                return (
+                  <div
+                    key={preset.id}
+                    onClick={() => { selectTemplate(preset); dispatchHistory({ type: "SET_ALL", data: activeExample.data, recordHistory: true }); setPhoto(activeExample.photo); setShowPhoto(true); setView("editor"); }}
+                    className={`group cursor-pointer flex-none w-[250px] sm:w-[285px] snap-start rounded-2xl border p-3 transition-all hover:shadow-xl hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
+                  >
+                    <div className={`aspect-[210/297] rounded-xl overflow-hidden relative flex items-start justify-center ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+                      <div className="origin-top scale-[0.30] sm:scale-[0.33] pointer-events-none shadow-md">
+                        <ResumeRenderer
+                          idAttr={`preview-${preset.id}`} data={activeExample.data} preset={preset}
+                          themeColor={preset.accent} photo={activeExample.photo} showPhoto={true}
+                          sectionOrder={DEFAULT_SECTION_ORDER} customSections={[]} showQR={false}
+                          labels={DEFAULT_LABELS} fontStack={fontStack} densityId="balanced" pageSizeId="a4"
+                        />
+                      </div>
+                      <div className="absolute inset-0 bg-slate-950/15 group-hover:bg-slate-950/45 transition-colors flex items-center justify-center p-4">
+                        <span className="px-4 py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white text-xs font-bold shadow-xl transition-transform group-hover:scale-105">Use This Resume</span>
+                      </div>
                     </div>
-                    <div className="absolute inset-0 bg-slate-950/15 group-hover:bg-slate-950/45 transition-colors flex items-center justify-center p-4">
-                      <span className="px-4 py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white text-xs font-bold shadow-xl transition-transform group-hover:scale-105">Use This Resume</span>
+                    <div className="pt-3 px-1 flex items-center justify-between gap-2">
+                      <div className="min-w-0"><p className="text-sm font-black truncate group-hover:text-blue-600">{preset.name}</p><p className="text-[11px] text-slate-500 capitalize">{preset.category}</p></div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!isFreeTpl && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-0.5">
+                            <Crown size={9} /> Plus
+                          </span>
+                        )}
+                        {preset.atsFriendly && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">ATS</span>}
+                      </div>
                     </div>
                   </div>
-                  <div className="pt-3 px-1 flex items-center justify-between gap-2">
-                    <div className="min-w-0"><p className="text-sm font-black truncate group-hover:text-blue-600">{preset.name}</p><p className="text-[11px] text-slate-500 capitalize">{preset.category}</p></div>
-                    {preset.atsFriendly && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">ATS</span>}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1872,11 +2043,11 @@ export default function BoscoResumeApp() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
                 { icon: <Layout size={18} />, title: "Reorder & Rename Every Section", desc: "Move Work Experience under Skills, rename any heading, and add custom sections across all 10 templates." },
+                { icon: <Cloud size={18} />, title: "Cloud Sync Across Devices", desc: "Save resumes securely to your Supabase account and edit them from laptop or mobile." },
                 { icon: <Target size={18} />, title: "Job-Description & Formatting Check", desc: "Inspect keyword overlap, contact/section completeness, and formatting flags with clear explanations." },
                 { icon: <Wand2 size={18} />, title: "Truthful AI & Proofreading", desc: "Refine wording and catch typos or passive phrases while keeping your real history intact." },
                 { icon: <FileDown size={18} />, title: "PDF, DOCX, TXT & JSON Exports", desc: "Export A4 or US Letter PDFs, Word-compatible DOCX files, plain-text TXT, or JSON backups." },
-                { icon: <FolderOpen size={18} />, title: "Versions, Duplicate & Undo/Redo", desc: "Save multiple tailored versions, duplicate drafts, undo/redo edits, and recover auto-saved work." },
-                { icon: <FileText size={18} />, title: "Coordinated Cover Letter Builder", desc: "Generate a cover letter from your resume details and export in matching layouts." },
+                { icon: <FileText size={18} />, title: "Coordinated Cover Letter Builder", desc: "Generate a cover letter from your resume details and export in 6 matching layouts." },
               ].map((item, idx) => (
                 <div key={idx} className={`p-5 rounded-2xl border space-y-2 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                   <div className="w-9 h-9 rounded-lg bg-blue-600/10 text-blue-600 flex items-center justify-center">{item.icon}</div>
@@ -1937,7 +2108,7 @@ export default function BoscoResumeApp() {
               <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
               <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>
-              <Link href="/login" className="hover:text-blue-600 font-semibold">Sign In</Link>
+              <Link href="/login" className="hover:text-blue-600 font-semibold">Account</Link>
               <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="hover:text-blue-600 flex items-center gap-1"><Mail size={12} /> {PLATFORM_CONFIG.contactEmail}</a>
             </div>
             <div className="flex items-center gap-1">Built with <Heart size={12} className="text-red-500 fill-red-500" /> by <span className="font-bold text-slate-900 dark:text-white">Bosco Habarugira</span></div>
@@ -1967,6 +2138,16 @@ export default function BoscoResumeApp() {
             </button>
           ))}
         </div>
+
+        {!currentTemplateUnlocked && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+            <Crown size={14} className="shrink-0 mt-0.5 text-amber-600" />
+            <div>
+              <p className="font-bold">Bosco Plus Template Preview</p>
+              <p>You can freely preview <strong>{activePreset.name}</strong>. Switch to one of the 4 Free templates in Design to export on the Free plan, or upgrade when Bosco Plus launches.</p>
+            </div>
+          </div>
+        )}
 
         {editorStep === "profile" && (
           <div className="space-y-3">
@@ -2028,9 +2209,13 @@ export default function BoscoResumeApp() {
         {editorStep === "design" && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-bold mb-1.5">Template (10 Distinct Layouts)</label>
+              <label className="block text-xs font-bold mb-1.5">Template (4 Free · 6 Plus)</label>
               <select value={templateId} onChange={e => { const found = RESUME_TEMPLATES.find(t => t.id === e.target.value); if (found) selectTemplate(found); }} className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold ${inputCls}`}>
-                {RESUME_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name} ({t.category})</option>)}
+                {RESUME_TEMPLATES.map(t => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({isTemplateUnlocked(t.id, "free") ? "Free" : "Plus"})
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -2076,7 +2261,7 @@ export default function BoscoResumeApp() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-black">Order &amp; Rename Sections (Applies to All Templates)</p>
+                <p className="text-xs font-black">Order &amp; Rename Sections</p>
                 <button type="button" onClick={addCustomSection} className="text-xs font-bold text-blue-600 flex items-center gap-1"><Plus size={13} /> Add Custom</button>
               </div>
               <p className="text-[11px] text-slate-500">Drag rows or tap ↑ / ↓ to move any section, and edit any title directly.</p>
@@ -2143,6 +2328,15 @@ export default function BoscoResumeApp() {
       </div>
     );
 
+    const handlePdfExport = () => {
+      if (!currentTemplateUnlocked) {
+        notify("Switch to a Free template in Design to export on the Free plan.");
+        setEditorStep("design");
+        return;
+      }
+      exportDocumentPDF("resume-document", pageSizeId);
+    };
+
     return (
       <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
         {toastEl}
@@ -2156,21 +2350,78 @@ export default function BoscoResumeApp() {
           </div>
           <div className="flex items-center gap-1.5">
             <div className="relative">
-              <button type="button" onClick={() => setSavesOpen(!savesOpen)} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${dark ? "border-slate-700" : "border-slate-200"}`}><FolderOpen size={13} /> <span className="hidden md:inline">Versions ({saves.length})</span></button>
+              <button type="button" onClick={() => setSavesOpen(!savesOpen)} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${dark ? "border-slate-700" : "border-slate-200"}`}>
+                <Cloud size={13} className="text-blue-600" />
+                <span className="hidden md:inline">Versions ({cloudResumes.length + saves.length})</span>
+              </button>
               {savesOpen && (
-                <div className={`absolute right-0 top-11 w-72 rounded-2xl border shadow-2xl p-4 z-50 space-y-3 ${dark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}>
-                  <div className="flex items-center justify-between"><span className="text-xs font-black">Saved Versions</span><button type="button" onClick={() => setSavesOpen(false)}><X size={14} /></button></div>
-                  <div className="flex gap-1.5"><input value={saveName} onChange={e => setSaveName(e.target.value)} placeholder="Version label..." className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs ${inputCls}`} /><button type="button" onClick={() => saveVersion()} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold"><Save size={12} /></button></div>
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                    {saves.length === 0 && <p className="text-xs text-slate-400 text-center py-2">No versions saved yet.</p>}
-                    {saves.map(s => (
-                      <div key={s.id} className={`flex items-center gap-2 p-2 rounded-xl border text-xs ${dark ? "border-slate-800 bg-slate-800/50" : "border-slate-100 bg-slate-50"}`}>
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.themeColor }} />
-                        <div className="flex-1 min-w-0"><p className="font-bold truncate">{s.name}</p><p className="text-[10px] text-slate-400">{new Date(s.savedAt).toLocaleDateString()}</p></div>
-                        <button type="button" onClick={() => { dispatchHistory({ type: "SET_ALL", data: s.data, recordHistory: true }); setTemplateId(s.template); setThemeColor(s.themeColor); setFontId(s.fontFamily || "sans"); setDensityId(s.density || "balanced"); setPageSizeId(s.pageSize || "a4"); if (s.photo !== undefined) setPhoto(s.photo); if (typeof s.showPhoto === "boolean") setShowPhoto(s.showPhoto); if (typeof s.showQR === "boolean") setShowQR(s.showQR); if (s.sectionOrder) setSectionOrder(s.sectionOrder); if (s.sectionLabels) setSectionLabels(s.sectionLabels); setCustomSections(s.customSections || []); setSavesOpen(false); notify(`Loaded "${s.name}"`); }} className="text-blue-600 font-bold">Load</button>
-                        <button type="button" onClick={() => deleteVersion(s.id)} className="text-slate-400 hover:text-red-500"><Trash2 size={12} /></button>
-                      </div>
-                    ))}
+                <div className={`absolute right-0 top-11 w-80 rounded-2xl border shadow-2xl p-4 z-50 space-y-3 ${dark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black">Cloud &amp; Local Versions</span>
+                    <button type="button" onClick={() => setSavesOpen(false)}><X size={14} /></button>
+                  </div>
+                  <div className="space-y-2">
+                    <input value={saveName} onChange={e => setSaveName(e.target.value)} placeholder="Resume title..." className={`w-full px-2.5 py-1.5 rounded-lg border text-xs ${inputCls}`} />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleSaveToCloud}
+                        disabled={cloudSaving}
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-bold flex items-center justify-center gap-1"
+                      >
+                        <Cloud size={12} /> {cloudSaving ? "Saving..." : "Save to Cloud"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => saveVersion()}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 ${dark ? "border-slate-700" : "border-slate-200"}`}
+                      >
+                        <Save size={12} /> Save Locally
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Cloud Resumes */}
+                  <div className="space-y-1.5 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+                    <div className="flex items-center justify-between text-[10px] font-black uppercase text-slate-400">
+                      <span>Cloud ({cloudResumes.length}/{entitlements.maxCloudResumes})</span>
+                      {!session && <Link href="/login" className="text-blue-600 hover:underline">Sign In</Link>}
+                    </div>
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                      {!session ? (
+                        <p className="text-[11px] text-slate-400">Sign in to sync resumes across devices.</p>
+                      ) : cloudResumes.length === 0 ? (
+                        <p className="text-[11px] text-slate-400">No cloud resumes saved yet.</p>
+                      ) : (
+                        cloudResumes.map(r => (
+                          <div key={r.id} className={`flex items-center gap-2 p-2 rounded-xl border text-xs ${dark ? "border-slate-800 bg-slate-800/50" : "border-slate-100 bg-slate-50"}`}>
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: r.theme_color }} />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold truncate">{r.title}</p>
+                              <p className="text-[10px] text-slate-400">{new Date(r.updated_at).toLocaleDateString()}</p>
+                            </div>
+                            <button type="button" onClick={() => handleLoadCloudResume(r)} className="text-blue-600 font-bold">Load</button>
+                            <button type="button" onClick={() => handleDeleteCloudResume(r.id)} className="text-slate-400 hover:text-red-500"><Trash2 size={12} /></button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Local Resumes */}
+                  <div className="space-y-1.5 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+                    <p className="text-[10px] font-black uppercase text-slate-400">Browser Drafts ({saves.length})</p>
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {saves.length === 0 && <p className="text-[11px] text-slate-400">No local versions saved.</p>}
+                      {saves.map(s => (
+                        <div key={s.id} className={`flex items-center gap-2 p-2 rounded-xl border text-xs ${dark ? "border-slate-800 bg-slate-800/50" : "border-slate-100 bg-slate-50"}`}>
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.themeColor }} />
+                          <div className="flex-1 min-w-0"><p className="font-bold truncate">{s.name}</p><p className="text-[10px] text-slate-400">{new Date(s.savedAt).toLocaleDateString()}</p></div>
+                          <button type="button" onClick={() => { dispatchHistory({ type: "SET_ALL", data: s.data, recordHistory: true }); setTemplateId(s.template); setThemeColor(s.themeColor); setFontId(s.fontFamily || "sans"); setDensityId(s.density || "balanced"); setPageSizeId(s.pageSize || "a4"); if (s.photo !== undefined) setPhoto(s.photo); if (typeof s.showPhoto === "boolean") setShowPhoto(s.showPhoto); if (typeof s.showQR === "boolean") setShowQR(s.showQR); if (s.sectionOrder) setSectionOrder(s.sectionOrder); if (s.sectionLabels) setSectionLabels(s.sectionLabels); setCustomSections(s.customSections || []); setSavesOpen(false); notify(`Loaded "${s.name}"`); }} className="text-blue-600 font-bold">Load</button>
+                          <button type="button" onClick={() => deleteVersion(s.id)} className="text-slate-400 hover:text-red-500"><Trash2 size={12} /></button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
@@ -2178,7 +2429,9 @@ export default function BoscoResumeApp() {
             <button type="button" onClick={() => setView("cover-letter")} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}><FileText size={13} /> <span className="hidden sm:inline">Letter</span></button>
             <button type="button" onClick={() => { exportResumeDOCX(data, sectionOrder, sectionLabels, customSections); notify("Downloaded Word (.doc)"); }} className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>DOCX</button>
             <button type="button" onClick={() => { triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, sectionLabels, customSections), "text/plain;charset=utf-8"); notify("Downloaded TXT"); }} className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>TXT</button>
-            <button type="button" onClick={() => exportDocumentPDF("resume-document", pageSizeId)} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1"><Download size={13} /> PDF</button>
+            <button type="button" onClick={handlePdfExport} className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1 ${currentTemplateUnlocked ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"}`}>
+              {currentTemplateUnlocked ? <Download size={13} /> : <Lock size={13} />} PDF
+            </button>
             <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-lg border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
           </div>
         </header>
@@ -2210,7 +2463,21 @@ export default function BoscoResumeApp() {
             <button type="button" onClick={() => setToolsOpen(!toolsOpen)} className={`hidden md:flex items-center justify-between px-3.5 py-3 border-b text-xs font-bold ${dark ? "border-slate-800 bg-slate-800/40" : "border-slate-200 bg-slate-50"}`}>
               {toolsOpen ? <><span className="flex items-center gap-1.5"><Sparkles size={13} className="text-blue-600" /> ATS &amp; AI Assistant</span><ChevronRight size={15} className="text-slate-400" /></> : <Sparkles size={16} className="text-blue-600 mx-auto" />}
             </button>
-            {(toolsOpen || mobilePane === "tools") && <div className="flex-1 overflow-hidden"><AssistantDrawer data={data} templatePreset={activePreset} customSections={customSections} onUpdate={update} dark={dark} /></div>}
+            {(toolsOpen || mobilePane === "tools") && (
+              <div className="flex-1 overflow-hidden">
+                <AssistantDrawer
+                  data={data}
+                  templatePreset={activePreset}
+                  customSections={customSections}
+                  onUpdate={update}
+                  dark={dark}
+                  aiRemaining={aiRemaining}
+                  aiLimit={entitlements.dailyAiCredits}
+                  planName={entitlements.name}
+                  onConsumeAiCredit={handleConsumeAiCredit}
+                />
+              </div>
+            )}
           </aside>
         </div>
       </div>
@@ -2218,7 +2485,7 @@ export default function BoscoResumeApp() {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. COVER LETTER STUDIO (MOBILE EDIT / PREVIEW FIXED + ALL 6 LAYOUTS)
+  // 3. COVER LETTER STUDIO (MOBILE EDIT / PREVIEW + ALL 6 LAYOUTS)
   // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
@@ -2237,7 +2504,6 @@ export default function BoscoResumeApp() {
         </div>
       </header>
 
-      {/* Mobile Edit / Preview Switcher */}
       <div className={`md:hidden grid grid-cols-2 border-b no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
         <button
           type="button"
