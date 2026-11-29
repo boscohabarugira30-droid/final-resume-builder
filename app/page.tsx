@@ -1581,6 +1581,18 @@ export default function BoscoResumeApp() {
           const todayKey = `bosco_guest_ai_${new Date().toISOString().slice(0, 10)}`;
           const used = Number(localStorage.getItem(todayKey) || "0");
           setAiUsedToday(used);
+          if (typeof window !== "undefined" && localStorage.getItem("bosco_pending_upgrade") === "1") {
+          localStorage.removeItem("bosco_pending_upgrade");
+          const auto = localStorage.getItem("bosco_resume_autosave_v4");
+          if (auto) {
+            const p = JSON.parse(auto);
+            if (p.data) dispatchHistory({ type: "SET_ALL", data: p.data, recordHistory: false });
+            if (p.templateId) setTemplateId(p.templateId);
+            if (p.themeColor) setThemeColor(p.themeColor);
+          }
+          setView("editor");
+          if (prof?.plan !== "plus" && prof?.plan !== "pro") setUpgradeOpen(true);
+        }
         } catch {}
       }
     };
