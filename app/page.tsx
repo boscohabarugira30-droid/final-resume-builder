@@ -8,11 +8,11 @@ import {
   CheckCircle, Search, X, Loader, Download, Save, FolderOpen, Moon, Sun,
   Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
   GripVertical, QrCode, Undo2, Redo2, FileDown, BookOpen, Target, Check,
-  Copy, GraduationCap, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
-  ArrowDown, Briefcase, Menu
+  Copy, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
+  ArrowDown, Briefcase, Menu, LogIn, Eye, Edit3
 } from "lucide-react";
 
-// ─── Brand & Future Monetization Config ───────────────────────────────────────
+// ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
   brandName: "Bosco Resume",
   brandHighlight: "Resume",
@@ -62,7 +62,7 @@ interface CourseItem {
   freeResourceName: string; freeResourceUrl: string; accent: string;
 }
 
-// ─── Pure Undo/Redo History Reducer (React Strict Mode Safe) ──────────────────
+// ─── Pure Undo/Redo History Reducer ───────────────────────────────────────────
 interface HistoryState {
   past: ResumeData[];
   present: ResumeData;
@@ -115,7 +115,7 @@ function historyReducer(state: HistoryState, action: HistoryAction): HistoryStat
   }
 }
 
-// ─── Resize Uploaded Photo to Persistent Base64 Data URL (Max 400px) ──────────
+// ─── Resize Uploaded Photo to Persistent Base64 Data URL ──────────────────────
 function resizeImageToDataURL(file: File, maxSize = 400): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -141,7 +141,7 @@ function resizeImageToDataURL(file: File, maxSize = 400): Promise<string> {
   });
 }
 
-// ─── Constants: 10 Genuinely Distinct Templates (Zero Duplicates) ─────────────
+// ─── Constants: 10 Distinct Templates ─────────────────────────────────────────
 const COLORS = ["#0f172a", "#1e40af", "#0f766e", "#065f46", "#991b1b", "#6b21a8", "#c2410c", "#334155"];
 
 const FONT_OPTIONS = [
@@ -848,7 +848,6 @@ function ResumeRenderer({
     return <div className={`${dens.text} text-slate-800 leading-relaxed`}>{renderText(sec.content)}</div>;
   };
 
-  // 1 & 2. LEFT SIDEBAR & RIGHT SIDEBAR
   if (preset.id === "left-sidebar" || preset.id === "right-sidebar") {
     const isRight = preset.id === "right-sidebar";
     const sidebar = (
@@ -893,7 +892,6 @@ function ResumeRenderer({
     );
   }
 
-  // 3. TOP SPLIT BANNER
   if (preset.id === "split-banner") {
     return (
       <div id={idAttr} style={sheetStyle} className="bg-white flex flex-col text-slate-900">
@@ -922,7 +920,6 @@ function ResumeRenderer({
     );
   }
 
-  // 4. CLASSIC CORPORATE
   if (preset.id === "corporate-classic") {
     return (
       <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
@@ -947,7 +944,6 @@ function ResumeRenderer({
     );
   }
 
-  // 5. EDITORIAL SERIF
   if (preset.id === "editorial-serif") {
     return (
       <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
@@ -972,7 +968,6 @@ function ResumeRenderer({
     );
   }
 
-  // 6. TWO-COLUMN GRID
   if (preset.id === "two-col-grid") {
     return (
       <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
@@ -1001,7 +996,6 @@ function ResumeRenderer({
     );
   }
 
-  // 7. TIMELINE RAIL
   if (preset.id === "timeline-rail") {
     return (
       <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
@@ -1031,7 +1025,6 @@ function ResumeRenderer({
     );
   }
 
-  // 8. FRAMED CARD MODERN
   if (preset.id === "card-modern") {
     return (
       <div id={idAttr} style={sheetStyle} className="bg-slate-100 text-slate-900 p-8 space-y-4">
@@ -1060,7 +1053,6 @@ function ResumeRenderer({
     );
   }
 
-  // 9. BOLD ACCENT STRIPE
   if (preset.id === "bold-stripe") {
     return (
       <div id={idAttr} style={sheetStyle} className="bg-white text-slate-900 flex">
@@ -1094,7 +1086,6 @@ function ResumeRenderer({
     );
   }
 
-  // 10. PURE MINIMAL ATS (Default)
   return (
     <div id={idAttr} style={sheetStyle} className={`bg-white text-slate-900 ${dens.pad}`}>
       <div className="flex items-start justify-between gap-5 border-b-2 pb-5 mb-6" style={{ borderColor: themeColor }}>
@@ -1150,7 +1141,7 @@ function FloatingResumeCard({ example, accent, className = "" }: { example: { la
   );
 }
 
-// ─── Cover Letter Renderer ────────────────────────────────────────────────────
+// ─── Cover Letter Renderer (All 6 Templates Distinct) ─────────────────────────
 function CoverLetterRenderer({
   data, template, themeColor, photo, showPhoto, fontStack, pageSizeId,
 }: {
@@ -1160,43 +1151,125 @@ function CoverLetterRenderer({
   const ps = PAGE_SIZES[pageSizeId] || PAGE_SIZES.a4;
   const activePhoto = showPhoto ? photo : null;
   const style: React.CSSProperties = {
-    fontFamily: template === "cl-elegant" ? "Georgia, serif" : fontStack,
-    width: `${ps.widthMm}mm`, minHeight: `${ps.minHeightMm}mm`,
+    fontFamily: template === "cl-elegant" ? "Georgia, Cambria, serif" : fontStack,
+    width: `${ps.widthMm}mm`,
+    minHeight: `${ps.minHeightMm}mm`,
   };
+
+  const letterBody = (
+    <>
+      <div className="flex justify-between items-baseline text-xs gap-4">
+        <div>
+          <p className="font-bold text-slate-900">Dear {data.hiringManager || "Hiring Manager"},</p>
+          <p className="text-slate-500 text-[11px]">{data.companyName} — {data.jobTitle}</p>
+        </div>
+        <p className="text-[11px] text-slate-400 shrink-0">{data.date}</p>
+      </div>
+      <div className="space-y-4 text-xs sm:text-[13px] text-slate-700 leading-relaxed whitespace-pre-line">
+        <p>{data.openingParagraph}</p>
+        <p>{data.bodyParagraph1}</p>
+        <p>{data.bodyParagraph2}</p>
+        <p>{data.closingParagraph}</p>
+      </div>
+      <div className="pt-4">
+        <p className="text-xs text-slate-500 mb-3">Sincerely,</p>
+        <p className="text-base font-black uppercase" style={{ color: themeColor }}>{data.name}</p>
+      </div>
+    </>
+  );
+
+  // 1. Minimal
+  if (template === "cl-minimal") {
+    return (
+      <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
+        <div className="border-b-2 pb-4 mb-6 flex justify-between items-start gap-4" style={{ borderColor: themeColor }}>
+          <div>
+            <h1 className="text-2xl font-black uppercase">{data.name}</h1>
+            <p className="text-xs font-semibold" style={{ color: themeColor }}>{data.role}</p>
+          </div>
+          <div className="text-[10px] text-slate-500 text-right">
+            <p>{data.email}</p>
+            <p>{data.phone}</p>
+            <p>{data.linkedin}</p>
+          </div>
+        </div>
+        {letterBody}
+      </div>
+    );
+  }
+
+  // 2. Corporate (Centered Double Rule)
+  if (template === "cl-corporate") {
+    return (
+      <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
+        <div className="text-center border-b-4 border-double pb-5 mb-6 space-y-1.5" style={{ borderColor: themeColor }}>
+          <h1 className="text-3xl font-black uppercase tracking-wide">{data.name}</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: themeColor }}>{data.role}</p>
+          <p className="text-[10px] text-slate-500">
+            {[data.email, data.phone, data.location, data.linkedin].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        {letterBody}
+      </div>
+    );
+  }
+
+  // 3. Bold (Left Accent Stripe)
+  if (template === "cl-bold") {
+    return (
+      <div id="cover-letter-document" style={style} className="bg-white text-slate-900 flex">
+        <div className="w-4 shrink-0" style={{ backgroundColor: themeColor }} />
+        <div className="flex-1 p-12 space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-5 mb-6">
+            <div>
+              <h1 className="text-3xl font-black uppercase tracking-tighter">{data.name}</h1>
+              <p className="text-xs font-black uppercase tracking-widest mt-1" style={{ color: themeColor }}>{data.role}</p>
+              <p className="text-[10px] text-slate-500 mt-1.5">
+                {[data.email, data.phone, data.location, data.linkedin].filter(Boolean).join(" | ")}
+              </p>
+            </div>
+            {activePhoto && <img src={activePhoto} alt={data.name} className="w-16 h-16 rounded-xl object-cover border border-slate-200" />}
+          </div>
+          {letterBody}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Elegant (Serif Editorial)
+  if (template === "cl-elegant") {
+    return (
+      <div id="cover-letter-document" style={style} className="bg-white text-slate-900 p-12 space-y-5">
+        <div className="text-center mb-6">
+          <h1 className="text-4xl font-normal tracking-[0.14em] uppercase">{data.name}</h1>
+          <p className="text-xs tracking-[0.28em] uppercase mt-2" style={{ color: themeColor }}>{data.role}</p>
+          <div className="border-y border-slate-200 py-2 mt-4 text-[10px] text-slate-500">
+            {[data.email, data.phone, data.location, data.linkedin].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+        {letterBody}
+      </div>
+    );
+  }
+
+  // 5 & 6. Modern & Executive (Full Colored Header Banner)
   return (
     <div id="cover-letter-document" style={style} className="bg-white text-slate-900 flex flex-col">
-      {template !== "cl-minimal" && (
-        <div className="px-12 py-9 text-white flex items-center justify-between gap-4" style={{ backgroundColor: themeColor }}>
-          <div>
-            <p className="text-[9px] uppercase tracking-[0.3em] text-white/70 mb-1">Cover Letter · {data.jobTitle || data.role}</p>
-            <h1 className="text-3xl font-black uppercase tracking-tight text-white">{data.name}</h1>
-            <p className="text-xs font-semibold text-white/85 mt-1">{data.role}</p>
-            <div className="flex flex-wrap gap-3 text-[10px] text-white/80 mt-2.5">
-              {data.email && <span>{data.email}</span>}
-              {data.phone && <span>· {data.phone}</span>}
-              {data.location && <span>· {data.location}</span>}
-              {data.linkedin && <span>· {data.linkedin}</span>}
-            </div>
+      <div className="px-12 py-9 text-white flex items-center justify-between gap-4" style={{ backgroundColor: themeColor }}>
+        <div>
+          <p className="text-[9px] uppercase tracking-[0.3em] text-white/70 mb-1">Cover Letter · {data.jobTitle || data.role}</p>
+          <h1 className="text-3xl font-black uppercase tracking-tight text-white">{data.name}</h1>
+          <p className="text-xs font-semibold text-white/85 mt-1">{data.role}</p>
+          <div className="flex flex-wrap gap-3 text-[10px] text-white/80 mt-2.5">
+            {data.email && <span>{data.email}</span>}
+            {data.phone && <span>· {data.phone}</span>}
+            {data.location && <span>· {data.location}</span>}
+            {data.linkedin && <span>· {data.linkedin}</span>}
           </div>
-          {activePhoto && <img src={activePhoto} alt={data.name} className="w-20 h-20 rounded-2xl border-2 border-white/30 object-cover shrink-0" />}
         </div>
-      )}
-      <div className="flex-1 p-12 space-y-5">
-        {template === "cl-minimal" && (
-          <div className="border-b-2 pb-4 mb-6 flex justify-between items-start" style={{ borderColor: themeColor }}>
-            <div><h1 className="text-2xl font-black uppercase">{data.name}</h1><p className="text-xs font-semibold" style={{ color: themeColor }}>{data.role}</p></div>
-            <div className="text-[10px] text-slate-500 text-right"><p>{data.email}</p><p>{data.phone}</p><p>{data.linkedin}</p></div>
-          </div>
-        )}
-        <div className="flex justify-between items-baseline text-xs">
-          <div><p className="font-bold text-slate-900">Dear {data.hiringManager || "Hiring Manager"},</p><p className="text-slate-500 text-[11px]">{data.companyName} — {data.jobTitle}</p></div>
-          <p className="text-[11px] text-slate-400">{data.date}</p>
-        </div>
-        <div className="space-y-4 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-          <p>{data.openingParagraph}</p><p>{data.bodyParagraph1}</p><p>{data.bodyParagraph2}</p><p>{data.closingParagraph}</p>
-        </div>
-        <div className="pt-4"><p className="text-xs text-slate-500 mb-3">Sincerely,</p><p className="text-base font-black uppercase" style={{ color: themeColor }}>{data.name}</p></div>
+        {activePhoto && <img src={activePhoto} alt={data.name} className="w-20 h-20 rounded-2xl border-2 border-white/30 object-cover shrink-0" />}
       </div>
+      <div className="flex-1 p-12 space-y-5">{letterBody}</div>
     </div>
   );
 }
@@ -1369,10 +1442,12 @@ export default function BoscoResumeApp() {
   const [contactMsg, setContactMsg] = useState("");
   const [contactSent, setContactSent] = useState(false);
 
-  // Editor state (Pure useReducer Undo/Redo)
+  // Editor & Cover Letter Mobile Pane state
   const [editorStep, setEditorStep] = useState<"profile" | "content" | "design" | "sections">("profile");
   const [mobilePane, setMobilePane] = useState<"edit" | "preview" | "tools">("edit");
+  const [clMobilePane, setClMobilePane] = useState<"edit" | "preview">("edit");
   const [toolsOpen, setToolsOpen] = useState(true);
+
   const [history, dispatchHistory] = useReducer(historyReducer, {
     past: [],
     present: ROLE_EXAMPLES.analyst.data,
@@ -1551,6 +1626,7 @@ export default function BoscoResumeApp() {
       bodyParagraph2: prev.experience ? `Key highlights from my recent work include:\n${stripMarkdown(prev.experience).split("\n").slice(0, 3).join("\n")}` : prev.bodyParagraph2,
       closingParagraph: `Thank you for your time and consideration. I would welcome the opportunity to discuss how my background aligns with ${prev.companyName || "your team"}'s needs.`,
     }));
+    setClMobilePane("preview");
     notify("Cover letter generated from resume details");
   };
 
@@ -1626,21 +1702,22 @@ export default function BoscoResumeApp() {
               <span>{PLATFORM_CONFIG.brandPrefix}<span className="text-blue-600">{PLATFORM_CONFIG.brandHighlight}</span></span>
             </div>
 
-            {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
               <Link href="/resume-help" className="hover:text-blue-600 transition-colors">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
-                <Briefcase size={13} className="text-blue-600" /> Live Jobs
+                <Briefcase size={13} className="text-blue-600" /> Rwanda &amp; Global Jobs
               </Link>
               <a href="#courses" className="hover:text-blue-600 transition-colors">Courses</a>
               <a href="#contact" className="hover:text-blue-600 transition-colors">Contact Us</a>
-              <a href="#faq" className="hover:text-blue-600 transition-colors">FAQ</a>
             </div>
 
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-xl border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
-              <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
+              <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
+              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>
+                <LogIn size={13} /> Sign In
+              </Link>
               <button type="button" onClick={() => setView("editor")} className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Build My Resume</button>
               <button
                 type="button"
@@ -1653,25 +1730,25 @@ export default function BoscoResumeApp() {
             </div>
           </div>
 
-          {/* Mobile Dropdown Menu */}
           {mobileMenuOpen && (
             <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
-              <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Templates</a>
+              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
+                <LogIn size={15} /> Sign In / Create Account
+              </Link>
+              <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
+                <Briefcase size={15} className="text-blue-600" /> Rwanda &amp; Global Jobs + Waitlist
+              </Link>
               <Link href="/resume-help" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
                 <BookOpen size={15} className="text-blue-600" /> Resume Help &amp; Guides
               </Link>
-              <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
-                <Briefcase size={15} className="text-blue-600" /> Live Jobs
-              </Link>
-              <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Courses</a>
               <button type="button" onClick={() => { setMobileMenuOpen(false); setView("cover-letter"); }} className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Cover Letter Studio</button>
+              <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Templates</a>
+              <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Courses</a>
               <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Contact Us</a>
-              <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">FAQ</a>
             </div>
           )}
         </nav>
 
-        {/* Hero with Floating Resumes */}
         <header className="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-22 grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
@@ -1682,14 +1759,14 @@ export default function BoscoResumeApp() {
                 Build a Better Resume. <span className="text-blue-600">Create Better Opportunities.</span>
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Customize every section title and order, preview 10 genuinely distinct layouts, browse live job openings, and export clean PDF, DOCX, or TXT files on desktop or mobile.
+                Customize every section title and order, preview 10 genuinely distinct layouts, explore live Rwanda &amp; global job openings, and export clean PDF, DOCX, or TXT files on desktop or mobile.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                 <button type="button" onClick={() => setView("editor")} className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
                   Build My Resume <ChevronRight size={16} />
                 </button>
                 <Link href="/jobs" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>
-                  <Briefcase size={15} /> Live Jobs
+                  <Briefcase size={15} /> Rwanda &amp; Global Jobs
                 </Link>
                 <Link href="/resume-help" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
                   <BookOpen size={15} /> Resume Help
@@ -1706,7 +1783,6 @@ export default function BoscoResumeApp() {
           </div>
         </header>
 
-        {/* Compact Horizontal Template Carousel */}
         <section id="templates" className={`py-14 sm:py-18 px-4 sm:px-8 ${dark ? "bg-slate-900/40" : "bg-slate-50"} border-b ${dark ? "border-slate-800" : "border-slate-200"}`}>
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -1762,7 +1838,6 @@ export default function BoscoResumeApp() {
           </div>
         </section>
 
-        {/* Courses Section */}
         <section id="courses" className="py-16 sm:py-20 px-4 sm:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="max-w-2xl mb-10">
@@ -1791,7 +1866,6 @@ export default function BoscoResumeApp() {
           </div>
         </section>
 
-        {/* Features */}
         <section id="tools" className={`py-16 px-4 sm:px-8 border-y ${dark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
           <div className="max-w-7xl mx-auto">
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-8">Full control over your resume</h2>
@@ -1814,7 +1888,6 @@ export default function BoscoResumeApp() {
           </div>
         </section>
 
-        {/* Contact Us */}
         <section id="contact" className="py-16 sm:py-20 px-4 sm:px-8">
           <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-5 space-y-4">
@@ -1844,7 +1917,6 @@ export default function BoscoResumeApp() {
           </div>
         </section>
 
-        {/* FAQ */}
         <section id="faq" className={`py-16 px-4 sm:px-8 border-t ${dark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
           <div className="max-w-3xl mx-auto space-y-4">
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-6">Frequently Asked Questions</h2>
@@ -1865,8 +1937,8 @@ export default function BoscoResumeApp() {
               <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
               <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>
+              <Link href="/login" className="hover:text-blue-600 font-semibold">Sign In</Link>
               <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="hover:text-blue-600 flex items-center gap-1"><Mail size={12} /> {PLATFORM_CONFIG.contactEmail}</a>
-              <a href={PLATFORM_CONFIG.linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 flex items-center gap-1"><Linkedin size={12} /> LinkedIn</a>
             </div>
             <div className="flex items-center gap-1">Built with <Heart size={12} className="text-red-500 fill-red-500" /> by <span className="font-bold text-slate-900 dark:text-white">Bosco Habarugira</span></div>
           </div>
@@ -1878,7 +1950,7 @@ export default function BoscoResumeApp() {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 2. RESUME BUILDER WORKSPACE (FULL SECTION RENAMING & REORDERING)
+  // 2. RESUME BUILDER WORKSPACE
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === "editor") {
     const editorFormBody = (
@@ -2007,7 +2079,7 @@ export default function BoscoResumeApp() {
                 <p className="text-xs font-black">Order &amp; Rename Sections (Applies to All Templates)</p>
                 <button type="button" onClick={addCustomSection} className="text-xs font-bold text-blue-600 flex items-center gap-1"><Plus size={13} /> Add Custom</button>
               </div>
-              <p className="text-[11px] text-slate-500">Drag rows or tap ↑ / ↓ to move any section (e.g. move Experience below Skills), and edit any title directly.</p>
+              <p className="text-[11px] text-slate-500">Drag rows or tap ↑ / ↓ to move any section, and edit any title directly.</p>
 
               <div className="space-y-2">
                 {sectionOrder.map((key, idx) => {
@@ -2103,7 +2175,7 @@ export default function BoscoResumeApp() {
                 </div>
               )}
             </div>
-            <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}><FileText size={13} /> Letter</button>
+            <button type="button" onClick={() => setView("cover-letter")} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}><FileText size={13} /> <span className="hidden sm:inline">Letter</span></button>
             <button type="button" onClick={() => { exportResumeDOCX(data, sectionOrder, sectionLabels, customSections); notify("Downloaded Word (.doc)"); }} className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>DOCX</button>
             <button type="button" onClick={() => { triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, sectionLabels, customSections), "text/plain;charset=utf-8"); notify("Downloaded TXT"); }} className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>TXT</button>
             <button type="button" onClick={() => exportDocumentPDF("resume-document", pageSizeId)} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1"><Download size={13} /> PDF</button>
@@ -2146,7 +2218,7 @@ export default function BoscoResumeApp() {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. COVER LETTER STUDIO
+  // 3. COVER LETTER STUDIO (MOBILE EDIT / PREVIEW FIXED + ALL 6 LAYOUTS)
   // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
@@ -2157,7 +2229,7 @@ export default function BoscoResumeApp() {
           <span className="text-sm font-black">Cover Letter</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={generateCoverLetterFromResume} className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1"><Wand2 size={13} /> Generate from Resume</button>
+          <button type="button" onClick={generateCoverLetterFromResume} className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1"><Wand2 size={13} /> <span className="hidden xs:inline">Auto-Fill</span></button>
           <button type="button" onClick={() => { const html = `<h1>${stripMarkdown(data.name)}</h1><p>${stripMarkdown(data.openingParagraph)}</p><p>${stripMarkdown(data.bodyParagraph1)}</p><p>${stripMarkdown(data.bodyParagraph2)}</p><p>${stripMarkdown(data.closingParagraph)}</p>`; triggerDownload(`${(data.name || "cover_letter").replace(/\s+/g, "_")}_letter.doc`, buildWordDocHtml(data.name, html), "application/msword"); notify("Downloaded DOCX"); }} className={`hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>DOCX</button>
           <button type="button" onClick={() => { const txt = `${data.name}\n${data.role}\n${data.email} | ${data.phone}\n\n${data.date}\n\nDear ${data.hiringManager},\n\n${data.openingParagraph}\n\n${data.bodyParagraph1}\n\n${data.bodyParagraph2}\n\n${data.closingParagraph}\n\nSincerely,\n${data.name}\n`; triggerDownload(`${(data.name || "cover_letter").replace(/\s+/g, "_")}_letter.txt`, txt, "text/plain;charset=utf-8"); notify("Downloaded TXT"); }} className={`hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>TXT</button>
           <button type="button" onClick={() => exportDocumentPDF("cover-letter-document", pageSizeId)} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1"><Download size={13} /> PDF</button>
@@ -2165,8 +2237,26 @@ export default function BoscoResumeApp() {
         </div>
       </header>
 
-      <div className="print-reset-wrapper flex-1 flex flex-col md:flex-row overflow-hidden">
-        <aside className={`w-full md:w-[390px] border-r overflow-y-auto p-4 sm:p-5 space-y-3.5 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+      {/* Mobile Edit / Preview Switcher */}
+      <div className={`md:hidden grid grid-cols-2 border-b no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+        <button
+          type="button"
+          onClick={() => setClMobilePane("edit")}
+          className={`py-2.5 text-xs font-bold border-b-2 flex items-center justify-center gap-1.5 ${clMobilePane === "edit" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}
+        >
+          <Edit3 size={13} /> Edit Letter
+        </button>
+        <button
+          type="button"
+          onClick={() => setClMobilePane("preview")}
+          className={`py-2.5 text-xs font-bold border-b-2 flex items-center justify-center gap-1.5 ${clMobilePane === "preview" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}
+        >
+          <Eye size={13} /> Live Preview
+        </button>
+      </div>
+
+      <div className="print-reset-wrapper flex-1 flex overflow-hidden">
+        <aside className={`${clMobilePane === "edit" ? "flex w-full" : "hidden"} md:flex flex-col md:w-[390px] border-r overflow-y-auto p-4 sm:p-5 space-y-3.5 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
           <div>
             <p className="text-xs font-bold mb-1.5">Layout</p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -2184,10 +2274,19 @@ export default function BoscoResumeApp() {
           {([["Opening", "openingParagraph"], ["Background & Fit", "bodyParagraph1"], ["Relevant Work", "bodyParagraph2"], ["Closing", "closingParagraph"]] as [string, keyof ResumeData][]).map(([lbl, key]) => (
             <div key={key}><label className="block text-xs font-bold mb-1">{lbl}</label><textarea rows={3} value={data[key]} onChange={e => update(key, e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${inputCls}`} /></div>
           ))}
+          <button
+            type="button"
+            onClick={() => setClMobilePane("preview")}
+            className="md:hidden w-full py-3 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <Eye size={14} /> Preview Cover Letter
+          </button>
         </aside>
-        <main className={`print-reset-wrapper flex-1 flex justify-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
-          <div className="print-scale-reset origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.75] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
-            <CoverLetterRenderer data={data} template={clTemplate} themeColor={themeColor} photo={photo} showPhoto={showPhoto} fontStack={fontStack} pageSizeId={pageSizeId} />
+        <main className={`print-reset-wrapper ${clMobilePane === "preview" ? "flex w-full" : "hidden"} md:flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6 ${dark ? "bg-slate-950" : "bg-slate-200/70"}`}>
+          <div className="print-reset-wrapper w-full flex justify-center overflow-x-auto">
+            <div className="print-scale-reset origin-top scale-[0.42] sm:scale-[0.62] lg:scale-[0.75] xl:scale-[0.86] shadow-2xl print:scale-100 print:shadow-none">
+              <CoverLetterRenderer data={data} template={clTemplate} themeColor={themeColor} photo={photo} showPhoto={showPhoto} fontStack={fontStack} pageSizeId={pageSizeId} />
+            </div>
           </div>
         </main>
       </div>
