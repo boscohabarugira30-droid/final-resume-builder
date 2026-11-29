@@ -1,3 +1,5 @@
+import type { PlanId } from "./plans";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -8,6 +10,26 @@ export interface AuthSession {
   accessToken: string;
   refreshToken?: string;
   user: AuthUser;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: "user" | "admin";
+  plan: PlanId;
+  plan_status: "active" | "past_due" | "canceled";
+}
+
+export interface CloudResumeRecord {
+  id: string;
+  user_id: string;
+  title: string;
+  template_id: string;
+  theme_color: string;
+  resume_json: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 }
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
@@ -27,6 +49,8 @@ function authHeaders(accessToken?: string): Record<string, string> {
   }
   return headers;
 }
+
+// ─── Authentication ───────────────────────────────────────────────────────────
 
 export async function signUpWithEmail(email: string, password: string, fullName: string) {
   if (!isSupabaseConfigured()) {
@@ -133,4 +157,123 @@ export function clearLocalSession() {
   try {
     localStorage.removeItem("bosco_auth_session");
   } catch {}
+}
+
+// ─── Profiles & Entitlements ──────────────────────────────────────────────────
+
+export async function getUserProfile(accessToken: string, userId: string): Promise<UserProfile | null> {
+  if (!isSupabaseConfigured() || !accessToken || !userId) return null;
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`,
+    { headers: authHeaders(accessToken) }
+  );
+  if (!res.ok) return null;
+  const rows = (await res.json()) as UserProfile[];
+  return rows[0] || null;
+}
+
+// ─── Cloud Resumes CRUD ───────────────────────────────────────────────────────
+
+export async function listCloudResumes(accessToken: string, userId: string): Promise<CloudResumeRecord[]> {
+  if (!isSupabaseConfigured() || !accessToken || !userId) return [];
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/resumes?user_id=eq.${encodeURIComponent(userId)}&select=*&order=updated_at.desc`,
+    { headers: authHeaders(accessToken) }
+  );
+  if (!res.ok) return [];
+  return (await res.json()) as CloudResumeRecord[];
+}
+
+export async function saveCloudResume(
+  accessToken: string,
+  payload: {
+    id?: string;
+    userId: string;
+    title: string;
+    templateId: string;
+    themeColor: string;
+    resumeJson: Record<string, unknown>;
+  }
+): Promise<CloudResumeRecord> {
+  if (!isSupabaseConfigured() || !accessToken) {
+    throw new Error("Sign in to save resumes to the cloud.");
+  }
+
+  const body = {
+    user_id: payload.userId,
+    title: payload.title,
+    template_id: payload.templateId,
+    theme_color: payload.themeColor,
+    resume_json: payload.resumeJson,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (payload.id) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/resumes?id=eq.${encodeURIComponent(payload.id)}`,
+      {
+        method: "PATCH",
+        headers: { ...authHeaders(accessToken), Prefer: "return=representation" },
+        body: JSON.stringify(body),
+      }
+    );
+    if (!res.ok) throw new Error("Failed to update cloud resume.");
+    const rows = (await res.json()) as CloudResumeRecord[];
+    return rows[0];
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/resumes`, {
+    method: "POST",
+    headers: { ...authHeaders(accessToken), Prefer: "return=representation" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("Failed to save cloud resume.");
+  const rows = (await res.json()) as CloudResumeRecord[];
+  return rows[0];
+}
+
+export async function deleteCloudResume(accessToken: string, resumeId: string): Promise<void> {
+  if (!isSupabaseConfigured() || !accessToken) return;
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/resumes?id=eq.${encodeURIComponent(resumeId)}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(accessToken),
+    }
+  );
+  if (!res.ok) throw new Error("Failed to delete cloud resume.");
+}
+
+// ─── Daily AI Credit Tracking ─────────────────────────────────────────────────
+
+export async function getTodayAiUsageCount(accessToken: string, userId: string): Promise<number> {
+  if (!isSupabaseConfigured() || !accessToken || !userId) return 0;
+  const startOfDay = new Date();
+  startOfDay.setUTCHours(0, 0, 0, 0);
+
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/ai_usage_logs?user_id=eq.${encodeURIComponent(userId)}&created_at=gte.${encodeURIComponent(startOfDay.toISOString())}&select=id`,
+    { headers: authHeaders(accessToken) }
+  );
+  if (!res.ok) return 0;
+  const rows = (await res.json()) as Array<{ id: string }>;
+  return rows.length;
+}
+
+export async function logAiUsage(
+  accessToken: string,
+  userId: string,
+  feature: string,
+  tokensEstimated = 350
+): Promise<void> {
+  if (!isSupabaseConfigured() || !accessToken || !userId) return;
+  await fetch(`${SUPABASE_URL}/rest/v1/ai_usage_logs`, {
+    method: "POST",
+    headers: { ...authHeaders(accessToken), Prefer: "return=minimal" },
+    body: JSON.stringify({
+      user_id: userId,
+      feature,
+      tokens_estimated: tokensEstimated,
+    }),
+  }).catch(() => {});
 }
