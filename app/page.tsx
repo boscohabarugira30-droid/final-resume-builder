@@ -28,6 +28,7 @@ import {
   type CloudResumeRecord,
 } from "@/lib/supabase-rest";
 import { getPlanEntitlements, isTemplateUnlocked } from "@/lib/plans";
+import UpgradeModal from "@/components/UpgradeModal";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -1450,9 +1451,9 @@ function AssistantDrawer({
 // ─── Main Bosco Resume Application ────────────────────────────────────────────
 export default function BoscoResumeApp() {
   const [view, setView] = useState<"landing" | "editor" | "cover-letter">("landing");
-  const [templateId, setTemplateId] = useState("left-sidebar");
+  const [templateId, setTemplateId] = useState("minimal-ats");
   const [clTemplate, setClTemplate] = useState("cl-modern");
-  const [themeColor, setThemeColor] = useState("#0f172a");
+  const [themeColor, setThemeColor] = useState("#18181b");
   const [fontId, setFontId] = useState("sans");
   const [densityId, setDensityId] = useState("balanced");
   const [pageSizeId, setPageSizeId] = useState<PageSizeId>("a4");
@@ -1461,13 +1462,14 @@ export default function BoscoResumeApp() {
   const [showQR, setShowQR] = useState(false);
   const [dark, setDark] = useState(false);
 
-  // Account, Cloud Sync & Plan Entitlements State
+  // Account, Cloud Sync, Paywall & Plan Entitlements State
   const [session, setSession] = useState<AuthSession | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [cloudResumes, setCloudResumes] = useState<CloudResumeRecord[]>([]);
   const [activeCloudId, setActiveCloudId] = useState<string | null>(null);
   const [cloudSaving, setCloudSaving] = useState(false);
   const [aiUsedToday, setAiUsedToday] = useState(0);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   // Landing state
   const [selectedCategory, setSelectedCategory] = useState<"all" | TemplateCategory>("all");
@@ -1899,6 +1901,9 @@ export default function BoscoResumeApp() {
 
             <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
+              <Link href="/pricing" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
+                <Crown size={13} className="text-amber-500" /> Pricing
+              </Link>
               <Link href="/resume-help" className="hover:text-blue-600 transition-colors">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
                 <Briefcase size={13} className="text-blue-600" /> Rwanda &amp; Global Jobs
@@ -1939,6 +1944,9 @@ export default function BoscoResumeApp() {
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
                 {session ? <><Crown size={15} /> {displayName} ({entitlements.name} Plan)</> : <><LogIn size={15} /> Sign In / Create Account</>}
               </Link>
+              <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
+                <Crown size={15} className="text-amber-500" /> Pricing (MoMo &amp; Card)
+              </Link>
               <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
                 <Briefcase size={15} className="text-blue-600" /> Rwanda &amp; Global Jobs + Waitlist
               </Link>
@@ -1958,7 +1966,7 @@ export default function BoscoResumeApp() {
           )}
         </nav>
 
-        {/* Signed-In Workspace Bar (Clearly distinguishes signed-in accounts from guests) */}
+        {/* Signed-In Workspace Bar */}
         {session && (
           <div className={`border-b ${dark ? "bg-slate-900 border-slate-800" : "bg-blue-50/70 border-blue-100"}`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -1978,6 +1986,14 @@ export default function BoscoResumeApp() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
+                {profile?.role === "admin" && (
+                  <Link
+                    href="/admin"
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
                   href="/login"
                   className={`px-3 py-1.5 rounded-lg border text-xs font-bold ${dark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-blue-200 text-blue-700 hover:border-blue-400"}`}
@@ -2022,8 +2038,8 @@ export default function BoscoResumeApp() {
                 <Link href="/jobs" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>
                   <Briefcase size={15} /> Rwanda &amp; Global Jobs
                 </Link>
-                <Link href="/resume-help" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
-                  <BookOpen size={15} /> Resume Help
+                <Link href="/pricing" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
+                  <Crown size={15} className="text-amber-500" /> Pricing
                 </Link>
               </div>
             </div>
@@ -2043,7 +2059,7 @@ export default function BoscoResumeApp() {
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">10 Distinct Layouts</p>
                 <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Pick a template and start editing</h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">Click the left or right arrows to browse real resume previews.</p>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">Edit and preview any layout freely. 1 Free template + 9 Bosco Plus templates.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {Object.entries(ROLE_EXAMPLES).map(([k, ex]) => (
@@ -2087,12 +2103,15 @@ export default function BoscoResumeApp() {
                     <div className="pt-3 px-1 flex items-center justify-between gap-2">
                       <div className="min-w-0"><p className="text-sm font-black truncate group-hover:text-blue-600">{preset.name}</p><p className="text-[11px] text-slate-500 capitalize">{preset.category}</p></div>
                       <div className="flex items-center gap-1 shrink-0">
-                        {!isFreeTpl && (
+                        {isFreeTpl ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Free
+                          </span>
+                        ) : (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-0.5">
                             <Crown size={9} /> Plus
                           </span>
                         )}
-                        {preset.atsFriendly && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">ATS</span>}
                       </div>
                     </div>
                   </div>
@@ -2199,6 +2218,7 @@ export default function BoscoResumeApp() {
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <div className="flex flex-wrap items-center justify-center gap-4">
               <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
+              <Link href="/pricing" className="hover:text-blue-600 font-semibold">Pricing</Link>
               <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>
               <Link href="/login" className="hover:text-blue-600 font-semibold">Account</Link>
@@ -2233,12 +2253,21 @@ export default function BoscoResumeApp() {
         </div>
 
         {!currentTemplateUnlocked && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
-            <Crown size={14} className="shrink-0 mt-0.5 text-amber-600" />
-            <div>
-              <p className="font-bold">Bosco Plus Template Preview</p>
-              <p>You can freely preview <strong>{activePreset.name}</strong>. Switch to one of the 4 Free templates in Design to export on the Free plan, or upgrade when Bosco Plus launches.</p>
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-2">
+            <div className="flex items-start gap-2">
+              <Crown size={14} className="shrink-0 mt-0.5 text-amber-600" />
+              <div>
+                <p className="font-bold">Premium Template — Edit Freely</p>
+                <p>You can edit and preview <strong>{activePreset.name}</strong> freely. Unlock downloads with MoMo or Card, or switch to <strong>Pure Minimal ATS</strong> (Free).</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setUpgradeOpen(true)}
+              className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px]"
+            >
+              Unlock Download (MoMo / Card)
+            </button>
           </div>
         )}
 
@@ -2302,7 +2331,7 @@ export default function BoscoResumeApp() {
         {editorStep === "design" && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-bold mb-1.5">Template (4 Free · 6 Plus)</label>
+              <label className="block text-xs font-bold mb-1.5">Template (1 Free · 9 Plus)</label>
               <select value={templateId} onChange={e => { const found = RESUME_TEMPLATES.find(t => t.id === e.target.value); if (found) selectTemplate(found); }} className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold ${inputCls}`}>
                 {RESUME_TEMPLATES.map(t => (
                   <option key={t.id} value={t.id}>
@@ -2421,18 +2450,31 @@ export default function BoscoResumeApp() {
       </div>
     );
 
-    const handlePdfExport = () => {
+    const handleDownload = (format: "pdf" | "docx" | "txt") => {
       if (!currentTemplateUnlocked) {
-        notify("Switch to a Free template in Design to export on the Free plan.");
-        setEditorStep("design");
+        setUpgradeOpen(true);
         return;
       }
-      exportDocumentPDF("resume-document", pageSizeId);
+      if (format === "pdf") {
+        exportDocumentPDF("resume-document", pageSizeId);
+      } else if (format === "docx") {
+        exportResumeDOCX(data, sectionOrder, sectionLabels, customSections);
+        notify("Downloaded Word (.doc)");
+      } else {
+        triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, sectionLabels, customSections), "text/plain;charset=utf-8");
+        notify("Downloaded TXT");
+      }
     };
 
     return (
       <div className={`print-reset-wrapper flex flex-col h-screen overflow-hidden ${dark ? "bg-slate-950 text-slate-100" : "bg-slate-100 text-slate-900"}`}>
         {toastEl}
+        <UpgradeModal
+          open={upgradeOpen}
+          onClose={() => setUpgradeOpen(false)}
+          templateName={activePreset.name}
+          session={session}
+        />
 
         <header className={`h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -2524,9 +2566,13 @@ export default function BoscoResumeApp() {
               )}
             </div>
             <button type="button" onClick={() => setView("cover-letter")} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}><FileText size={13} /> <span className="hidden sm:inline">Letter</span></button>
-            <button type="button" onClick={() => { exportResumeDOCX(data, sectionOrder, sectionLabels, customSections); notify("Downloaded Word (.doc)"); }} className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>DOCX</button>
-            <button type="button" onClick={() => { triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, sectionLabels, customSections), "text/plain;charset=utf-8"); notify("Downloaded TXT"); }} className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>TXT</button>
-            <button type="button" onClick={handlePdfExport} className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1 ${currentTemplateUnlocked ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"}`}>
+            <button type="button" onClick={() => handleDownload("docx")} className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>
+              {!currentTemplateUnlocked && <Lock size={11} className="text-amber-500" />} DOCX
+            </button>
+            <button type="button" onClick={() => handleDownload("txt")} className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>
+              {!currentTemplateUnlocked && <Lock size={11} className="text-amber-500" />} TXT
+            </button>
+            <button type="button" onClick={() => handleDownload("pdf")} className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1 ${currentTemplateUnlocked ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"}`}>
               {currentTemplateUnlocked ? <Download size={13} /> : <Lock size={13} />} PDF
             </button>
             <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-lg border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
