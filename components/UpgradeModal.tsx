@@ -43,6 +43,12 @@ export default function UpgradeModal({
 
   const plusPlan = PLAN_CONFIG.plus;
 
+  const markPendingUpgrade = () => {
+    try {
+      localStorage.setItem("bosco_pending_upgrade", "1");
+    } catch {}
+  };
+
   const handleMomoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -95,11 +101,11 @@ export default function UpgradeModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-              <Crown size={11} /> Unlock Download
+              <Crown size={11} /> Unlock Download · {plusPlan.priceRwfMonthly.toLocaleString()} RWF / ${plusPlan.priceUsdMonthly} USD
             </span>
             <h2 className="text-lg font-black mt-1.5">Download &ldquo;{templateName}&rdquo;</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Upgrade to <strong>Bosco Plus</strong> to download all 10 templates in PDF, DOCX &amp; TXT.
+              Upgrade to <strong>Bosco Plus</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF or ${plusPlan.priceUsdMonthly} USD/mo) to download all 10 templates in PDF, DOCX &amp; TXT.
             </p>
           </div>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
@@ -107,7 +113,7 @@ export default function UpgradeModal({
           </button>
         </div>
 
-        {/* Two Payment Method Buttons */}
+        {/* Two Payment Method Buttons (RWF & USD) */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -135,7 +141,7 @@ export default function UpgradeModal({
                 : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
             }`}
           >
-            <CreditCard size={14} /> Visa / Card (${plusPlan.priceUsdMonthly})
+            <CreditCard size={14} /> Visa / Card (${plusPlan.priceUsdMonthly} USD)
           </button>
         </div>
 
@@ -165,10 +171,11 @@ export default function UpgradeModal({
             <Lock size={22} className="mx-auto text-blue-600" />
             <p className="text-xs font-bold text-slate-800">Sign in first to link your payment to your account</p>
             <p className="text-[11px] text-slate-500">
-              Your draft is auto-saved in this browser, so you will not lose your edits.
+              Your draft is saved automatically—right after signing in, you will return straight to this payment screen.
             </p>
             <Link
               href="/login"
+              onClick={markPendingUpgrade}
               className="inline-block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
             >
               Sign In / Create Free Account
@@ -179,7 +186,9 @@ export default function UpgradeModal({
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-500">Amount:</span>
-                <span className="font-black">{plusPlan.priceRwfMonthly.toLocaleString()} RWF / month</span>
+                <span className="font-black">
+                  {plusPlan.priceRwfMonthly.toLocaleString()} RWF (~${plusPlan.priceUsdMonthly} USD)
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">MoMo Code / Number:</span>
@@ -246,10 +255,10 @@ export default function UpgradeModal({
           <div className="space-y-4">
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
               <p className="font-bold text-slate-800 flex items-center gap-1.5">
-                <Shield size={14} className="text-emerald-600" /> Encrypted Card Checkout
+                <Shield size={14} className="text-emerald-600" /> Encrypted International Card Checkout
               </p>
               <p className="text-slate-600 leading-relaxed">
-                Pay <strong>${plusPlan.priceUsdMonthly} USD/month</strong> securely with Visa, Mastercard, or Apple Pay on our encrypted checkout page.
+                Pay <strong>${plusPlan.priceUsdMonthly} USD/month</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF) securely with Visa, Mastercard, or Apple Pay.
               </p>
             </div>
             <button
