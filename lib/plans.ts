@@ -14,12 +14,8 @@ export interface PlanEntitlements {
   allowAdvancedAts: boolean;
 }
 
-export const FREE_TEMPLATE_IDS = [
-  "left-sidebar",
-  "minimal-ats",
-  "split-banner",
-  "corporate-classic",
-];
+// Only 1 template is free to download; the other 9 require Bosco Plus or Pro
+export const FREE_TEMPLATE_IDS = ["minimal-ats"];
 
 export const PLAN_CONFIG: Record<PlanId, PlanEntitlements> = {
   free: {
