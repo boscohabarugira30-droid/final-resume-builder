@@ -111,6 +111,22 @@ export async function sendPasswordReset(email: string, redirectTo: string) {
   }
 }
 
+export async function updateSupabasePassword(accessToken: string, newPassword: string) {
+  if (!isSupabaseConfigured() || !accessToken) {
+    throw new Error("Your password reset link has expired. Please request a new one.");
+  }
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ password: newPassword }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.msg || data.message || data.error_description || "Could not update password.");
+  }
+  return data;
+}
+
 export function getGoogleSignInUrl(redirectTo: string): string {
   if (!isSupabaseConfigured()) return "";
   return `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
