@@ -23,6 +23,7 @@ import {
   signInWithEmail,
   signUpWithEmail,
   sendPasswordReset,
+  updateSupabasePassword,
   getGoogleSignInUrl,
   fetchSupabaseUser,
   signOutSupabase,
@@ -40,10 +41,13 @@ import {
 import { getPlanEntitlements } from "@/lib/plans";
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset" | "update-password">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -79,6 +83,22 @@ export default function LoginPage() {
         const hashParams = new URLSearchParams(window.location.hash.slice(1));
         const accessToken = hashParams.get("access_token");
         const refreshToken = hashParams.get("refresh_token") || undefined;
+        const type = hashParams.get("type");
+
+        // Clean sensitive tokens from the browser URL bar immediately
+        window.history.replaceState(null, "", window.location.pathname);
+
+        // Password recovery link -> show Set New Password screen instead of logging straight in
+        if (type === "recovery" && accessToken) {
+          clearLocalSession();
+          setSession(null);
+          setRecoveryToken(accessToken);
+          setMode("update-password");
+          setMessage("Recovery link verified. Enter your new password below.");
+          return;
+        }
+
+        // Standard Google OAuth / email confirmation redirect
         if (accessToken) {
           setLoading(true);
           const user = await fetchSupabaseUser(accessToken);
@@ -86,14 +106,14 @@ export default function LoginPage() {
             const nextSession: AuthSession = { accessToken, refreshToken, user };
             saveLocalSession(nextSession);
             setSession(nextSession);
-            setMessage("Signed in successfully with Google.");
+            setMessage("Signed in successfully.");
             loadAccountDashboard(nextSession);
           }
-          window.history.replaceState(null, "", window.location.pathname);
           setLoading(false);
           return;
         }
       }
+
       const existing = loadLocalSession();
       if (existing) {
         setSession(existing);
@@ -110,7 +130,23 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      if (mode === "signin") {
+      if (mode === "update-password") {
+        if (newPassword.length < 6) {
+          throw new Error("New password must be at least 6 characters.");
+        }
+        if (newPassword !== confirmPassword) {
+          throw new Error("Passwords do not match.");
+        }
+        if (!recoveryToken) {
+          throw new Error("Recovery session expired. Please request a new reset link.");
+        }
+        await updateSupabasePassword(recoveryToken, newPassword);
+        setRecoveryToken(null);
+        setNewPassword("");
+        setConfirmPassword("");
+        setMode("signin");
+        setMessage("Password updated successfully! You can now sign in with your new password.");
+      } else if (mode === "signin") {
         const s = await signInWithEmail(email.trim(), password);
         saveLocalSession(s);
         setSession(s);
@@ -132,7 +168,7 @@ export default function LoginPage() {
         }
       } else {
         await sendPasswordReset(email.trim(), `${window.location.origin}/login`);
-        setMessage("Password reset link sent. Check your email inbox.");
+        setMessage("Password reset link sent. Check your email inbox and click the link to set a new password.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
@@ -192,7 +228,7 @@ export default function LoginPage() {
       </nav>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        {session ? (
+        {session && mode !== "update-password" ? (
           <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
               <div className="flex items-center gap-3.5">
@@ -227,7 +263,6 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Usage & Entitlements Summary */}
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                 <p className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1">
@@ -256,7 +291,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Cloud Resumes List */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-black">Your Cloud Resumes</h2>
@@ -333,10 +367,18 @@ export default function LoginPage() {
           <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6">
             <div className="text-center space-y-1.5">
               <h1 className="text-2xl font-black tracking-tight">
-                {mode === "signin" ? "Sign in to Bosco Resume" : mode === "signup" ? "Create your free account" : "Reset your password"}
+                {mode === "update-password"
+                  ? "Set a new password"
+                  : mode === "signin"
+                  ? "Sign in to Bosco Resume"
+                  : mode === "signup"
+                  ? "Create your free account"
+                  : "Reset your password"}
               </h1>
               <p className="text-xs text-slate-500">
-                Save your resumes in the cloud, track AI credits, and access your work from any device.
+                {mode === "update-password"
+                  ? "Choose a strong new password for your account."
+                  : "Save your resumes in the cloud, track AI credits, and access your work from any device."}
               </p>
             </div>
 
@@ -363,7 +405,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {mode !== "reset" && (
+            {(mode === "signin" || mode === "signup") && (
               <>
                 <button
                   type="button"
@@ -388,53 +430,90 @@ export default function LoginPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              {mode === "signup" && (
-                <div>
-                  <label className="block text-xs font-bold mb-1 text-slate-700">Full Name</label>
-                  <div className="relative">
-                    <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Your full name"
-                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    />
+              {mode === "update-password" ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold mb-1 text-slate-700">New Password</label>
+                    <div className="relative">
+                      <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 6 characters"
+                        className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold mb-1 text-slate-700">Email Address</label>
-                <div className="relative">
-                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                  />
-                </div>
-              </div>
-
-              {mode !== "reset" && (
-                <div>
-                  <label className="block text-xs font-bold mb-1 text-slate-700">Password</label>
-                  <div className="relative">
-                    <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    />
+                  <div>
+                    <label className="block text-xs font-bold mb-1 text-slate-700">Confirm New Password</label>
+                    <div className="relative">
+                      <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter your new password"
+                        className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
                   </div>
-                </div>
+                </>
+              ) : (
+                <>
+                  {mode === "signup" && (
+                    <div>
+                      <label className="block text-xs font-bold mb-1 text-slate-700">Full Name</label>
+                      <div className="relative">
+                        <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your full name"
+                          className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold mb-1 text-slate-700">Email Address</label>
+                    <div className="relative">
+                      <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
+                  </div>
+
+                  {mode !== "reset" && (
+                    <div>
+                      <label className="block text-xs font-bold mb-1 text-slate-700">Password</label>
+                      <div className="relative">
+                        <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="password"
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="At least 6 characters"
+                          className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
               <button
@@ -443,7 +522,13 @@ export default function LoginPage() {
                 className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2"
               >
                 {loading && <Loader size={15} className="animate-spin" />}
-                {mode === "signin" ? "Sign In" : mode === "signup" ? "Create Account" : "Send Reset Link"}
+                {mode === "update-password"
+                  ? "Save New Password"
+                  : mode === "signin"
+                  ? "Sign In"
+                  : mode === "signup"
+                  ? "Create Account"
+                  : "Send Reset Link"}
               </button>
             </form>
 
@@ -463,8 +548,17 @@ export default function LoginPage() {
               )}
               {mode !== "signin" && (
                 <p>
-                  Already have an account?{" "}
-                  <button type="button" onClick={() => { setMode("signin"); setError(null); setMessage(null); }} className="text-blue-600 font-bold hover:underline">
+                  Back to{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("signin");
+                      setRecoveryToken(null);
+                      setError(null);
+                      setMessage(null);
+                    }}
+                    className="text-blue-600 font-bold hover:underline"
+                  >
                     Sign in
                   </button>
                 </p>
