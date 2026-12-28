@@ -1758,13 +1758,52 @@ export default function BoscoResumeApp() {
     try {
       const savedList = localStorage.getItem("bosco_resume_versions_v4");
       if (savedList) setSaves(JSON.parse(savedList));
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("import") === "checker") {
+        const rawImport = localStorage.getItem("bosco_checker_import_v1");
+        if (rawImport) {
+          localStorage.removeItem("bosco_checker_import_v1");
+          const parsedImport = JSON.parse(rawImport);
+          const s = parsedImport?.structured;
+          if (s && typeof s === "object") {
+            const importedData: ResumeData = {
+              ...ROLE_EXAMPLES.analyst.data,
+              name: typeof s.name === "string" ? s.name : "",
+              role: typeof s.role === "string" ? s.role : "",
+              email: typeof s.email === "string" ? s.email : "",
+              phone: typeof s.phone === "string" ? s.phone : "",
+              linkedin: typeof s.linkedin === "string" ? s.linkedin : "",
+              website: typeof s.website === "string" ? s.website : "",
+              location: typeof s.location === "string" ? s.location : "",
+              summary: typeof s.summary === "string" ? s.summary : "",
+              experience: typeof s.experience === "string" ? s.experience : "",
+              projects: typeof s.projects === "string" ? s.projects : "",
+              education: typeof s.education === "string" ? s.education : "",
+              skills: typeof s.skills === "string" ? s.skills : "",
+              certifications: typeof s.certifications === "string" ? s.certifications : "",
+              achievements: "",
+              languages: typeof s.languages === "string" ? s.languages : "",
+              jobTitle: typeof s.role === "string" && s.role.trim() ? s.role : ROLE_EXAMPLES.analyst.data.jobTitle,
+            };
+            dispatchHistory({ type: "SET_ALL", data: importedData, recordHistory: false });
+            setShowPhoto(false);
+            setEditorStep("profile");
+            notify(`Loaded "${parsedImport.fileName || "uploaded resume"}" into Editor`);
+          }
+        }
+        setView("editor");
+        window.history.replaceState(null, "", window.location.pathname);
+        return;
+      }
+
       const auto = localStorage.getItem("bosco_resume_autosave_v4");
       if (auto) {
         const parsed = JSON.parse(auto);
         if (parsed?.data?.name && parsed.data.name !== ROLE_EXAMPLES.analyst.data.name) setRestorePrompt(true);
       }
     } catch {}
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (view === "landing") return;
@@ -1913,6 +1952,9 @@ export default function BoscoResumeApp() {
 
             <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
+              <Link href="/resume-checker" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
+                <CheckCircle size={13} className="text-indigo-500" /> Resume Checker
+              </Link>
               <Link href="/pricing" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
                 <Crown size={13} className="text-amber-500" /> Pricing
               </Link>
@@ -1955,6 +1997,9 @@ export default function BoscoResumeApp() {
             <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
                 {session ? <><Crown size={15} /> {displayName} ({entitlements.name} Plan)</> : <><LogIn size={15} /> Sign In / Create Account</>}
+              </Link>
+              <Link href="/resume-checker" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
+                <CheckCircle size={15} className="text-indigo-500" /> Free ATS Resume Checker
               </Link>
               <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
                 <Crown size={15} className="text-amber-500" /> Pricing (MoMo &amp; Card)
@@ -2230,6 +2275,7 @@ export default function BoscoResumeApp() {
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <div className="flex flex-wrap items-center justify-center gap-4">
               <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
+              <Link href="/resume-checker" className="hover:text-blue-600 font-semibold">Resume Checker</Link>
               <Link href="/pricing" className="hover:text-blue-600 font-semibold">Pricing</Link>
               <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
               <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>

@@ -149,6 +149,9 @@ export default function LiveJobsPage() {
             <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-blue-600 px-2 py-1.5">
               <ArrowLeft size={14} /> Builder
             </Link>
+            <Link href="/resume-checker" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
+              Resume Checker
+            </Link>
             <Link href="/resume-help" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
               <BookOpen size={13} /> Resume Help
             </Link>
