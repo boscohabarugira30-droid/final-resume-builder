@@ -3,13 +3,13 @@
 import React, { useState, useEffect, useRef, useCallback, useReducer, useMemo } from "react";
 import Link from "next/link";
 import {
-  Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera,
-  Linkedin, FileText, ChevronRight, ChevronLeft, ChevronDown, MapPin,
-  CheckCircle, Search, X, Loader, Download, Save, FolderOpen, Moon, Sun,
-  Plus, Trash2, Clock, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
-  GripVertical, QrCode, Undo2, Redo2, FileDown, BookOpen, Target, Check,
-  Copy, Shield, Database, Code2, Cloud, Cpu, Send, ArrowUp,
-  ArrowDown, Briefcase, Menu, LogIn, LogOut, Eye, Edit3, Crown, Lock
+  Sparkles, ArrowLeft, Mail, Phone, Camera,
+  Linkedin, FileText, ChevronRight, MapPin,
+  CheckCircle, Search, X, Loader, Download, Save, Moon, Sun,
+  Plus, Trash2, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
+  GripVertical, QrCode, Undo2, Redo2, FileDown, Target, Check,
+  Copy, Cloud, ArrowUp,
+  ArrowDown, Eye, Edit3, Crown, Lock
 } from "lucide-react";
 import {
   loadLocalSession,
@@ -33,6 +33,7 @@ import { analyzeJobKeywords } from "@/lib/keyword-match";
 import UpgradeModal from "@/components/UpgradeModal";
 import ResumeScoreBar from "@/components/ResumeScoreBar";
 import JobTailorPanel from "@/components/JobTailorPanel";
+import HomeLanding from "@/components/HomeLanding";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -76,12 +77,6 @@ interface GrammarIssue {
   fieldKey: keyof ResumeData; field: string; original: string;
   suggestion: string; replacement?: string;
   type: "spelling" | "style"; message: string;
-}
-
-interface CourseItem {
-  id: string; title: string; level: string; duration: string;
-  summary: string; skills: string[]; modules: string[];
-  freeResourceName: string; freeResourceUrl: string; accent: string;
 }
 
 // ─── Pure Undo/Redo History Reducer ───────────────────────────────────────────
@@ -184,15 +179,6 @@ const PAGE_SIZES: Record<PageSizeId, { label: string; widthMm: number; minHeight
   letter: { label: "US Letter (215.9 × 279.4 mm)", widthMm: 215.9, minHeightMm: 279.4 },
 };
 
-const TEMPLATE_CATEGORIES: { id: "all" | TemplateCategory; label: string }[] = [
-  { id: "all", label: "All (10)" },
-  { id: "modern", label: "Modern" },
-  { id: "minimalist", label: "Minimalist" },
-  { id: "executive", label: "Executive" },
-  { id: "creative", label: "Creative" },
-  { id: "technical", label: "Technical" },
-];
-
 const RESUME_TEMPLATES: TemplatePreset[] = [
   { id: "left-sidebar", name: "Executive Left Sidebar", category: "executive", accent: "#0f172a", atsFriendly: true, desc: "Dark left contact panel paired with a crisp main column" },
   { id: "right-sidebar", name: "Modern Right Sidebar", category: "modern", accent: "#0f766e", atsFriendly: true, desc: "Main content on the left with a colored right profile rail" },
@@ -227,81 +213,6 @@ const DEFAULT_LABELS: Record<string, string> = {
   certifications: "Certifications",
   languages: "Languages",
 };
-
-const COURSES: CourseItem[] = [
-  {
-    id: "data-analytics", title: "Data Analytics Foundations", level: "Beginner → Intermediate", duration: "6–8 Weeks",
-    summary: "Learn spreadsheet modeling, SQL querying, data cleaning, and KPI dashboard reporting for real business decisions.",
-    skills: ["Excel & Google Sheets", "SQL Queries", "Data Cleaning", "KPI Dashboards"],
-    modules: [
-      "Module 1: Structuring clean datasets & removing duplicates",
-      "Module 2: Pivot tables, lookup formulas & automated trackers",
-      "Module 3: SQL SELECT, JOIN, GROUP BY & filtering",
-      "Module 4: Designing clear executive KPI dashboards",
-    ],
-    freeResourceName: "Explore on Kaggle Learn (Free)", freeResourceUrl: "https://www.kaggle.com/learn", accent: "#1e40af",
-  },
-  {
-    id: "cybersecurity", title: "Cybersecurity Essentials", level: "Beginner", duration: "4–6 Weeks",
-    summary: "Understand network security, threat detection, access control, password hygiene, and defensive IT practices.",
-    skills: ["Network Basics", "Threat Awareness", "Access Control", "Incident Response"],
-    modules: [
-      "Module 1: Core security principles (CIA Triad & risk)",
-      "Module 2: Network protocols, firewalls & Wi-Fi hardening",
-      "Module 3: Phishing, social engineering & endpoint defense",
-      "Module 4: Security monitoring & career pathways (SOC / IT)",
-    ],
-    freeResourceName: "Explore on Cisco Skills for All (Free)", freeResourceUrl: "https://skillsforall.com/", accent: "#991b1b",
-  },
-  {
-    id: "web-dev", title: "Modern Web Development", level: "Beginner → Intermediate", duration: "8–12 Weeks",
-    summary: "Build responsive websites and full-stack web apps with HTML, CSS, JavaScript, React, Next.js, and Git.",
-    skills: ["HTML & CSS", "JavaScript / TypeScript", "React & Next.js", "Git & Deployment"],
-    modules: [
-      "Module 1: Responsive layouts with Flexbox & Grid",
-      "Module 2: Modern JavaScript & TypeScript fundamentals",
-      "Module 3: Component architecture with React & Next.js",
-      "Module 4: Version control on GitHub & deploying to Vercel",
-    ],
-    freeResourceName: "Explore on freeCodeCamp (Free)", freeResourceUrl: "https://www.freecodecamp.org/", accent: "#0f766e",
-  },
-  {
-    id: "cloud-it", title: "Cloud & IT Fundamentals", level: "Beginner", duration: "4 Weeks",
-    summary: "Master core cloud concepts including resource management, role-based access control (RBAC), storage tiers, and scaling.",
-    skills: ["Cloud Concepts", "RBAC & Identity", "Storage Tiers", "Autoscaling"],
-    modules: [
-      "Module 1: Cloud computing models (IaaS, PaaS, SaaS)",
-      "Module 2: Identity, governance & role-based access control",
-      "Module 3: Cloud storage tiers, backups & cost management",
-      "Module 4: Preparing for Azure Fundamentals (AZ-900)",
-    ],
-    freeResourceName: "Explore on Microsoft Learn (Free)", freeResourceUrl: "https://learn.microsoft.com/en-us/training/", accent: "#6b21a8",
-  },
-  {
-    id: "project-mgmt", title: "Project & Operations Management", level: "All Levels", duration: "4–6 Weeks",
-    summary: "Plan timelines, coordinate cross-functional stakeholders, manage deliverables, and track operational milestones.",
-    skills: ["Project Planning", "Agile & Kanban", "Risk Tracking", "Stakeholder Updates"],
-    modules: [
-      "Module 1: Scoping deliverables, milestones & budgets",
-      "Module 2: Kanban boards, task prioritization & standups",
-      "Module 3: Managing vendors, timelines & event logistics",
-      "Module 4: Post-project retrospectives & reporting",
-    ],
-    freeResourceName: "Explore on OpenLearn (Free)", freeResourceUrl: "https://www.open.edu/openlearn/", accent: "#c2410c",
-  },
-  {
-    id: "electrical-solar", title: "Electrical & Clean Energy Basics", level: "Beginner → Technical", duration: "5–7 Weeks",
-    summary: "Study circuit diagnostics, solar PV fundamentals, load sizing, electrical safety, and IoT hardware monitoring.",
-    skills: ["Circuit Diagnostics", "Solar PV Sizing", "Safety Protocols", "IoT Prototyping"],
-    modules: [
-      "Module 1: Electrical safety, testing & fault isolation",
-      "Module 2: Load calculations & power distribution basics",
-      "Module 3: Solar PV components, batteries & clean cooling",
-      "Module 4: Sensor monitoring with Arduino & ESP32",
-    ],
-    freeResourceName: "Explore on Coursera (Audit Free)", freeResourceUrl: "https://www.coursera.org/search?query=solar+energy", accent: "#065f46",
-  },
-];
 
 const CL_TEMPLATES = [
   { id: "cl-modern", label: "Modern" },
@@ -388,13 +299,6 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
     },
   },
 };
-
-const FAQ_ITEMS = [
-  { q: "Can I rename section titles and reorder sections on every template?", a: "Yes. Open the Sections tab in the editor to rename any heading (such as changing Work Experience to Career History) and drag or tap arrows to move any section—like placing Experience under Skills—across all 10 templates." },
-  { q: "How does Cloud Sync work?", a: "Sign in with your free Bosco Resume account to save resumes directly to your private cloud workspace, access them from phone or laptop, and track your daily AI credits." },
-  { q: "Can I export both visual PDF/DOCX and plain-text TXT versions?", a: "Yes. Export A4 or US Letter PDFs, Word-compatible DOCX files, plain-text TXT for strict portals, or JSON backups." },
-  { q: "Are the courses in the Learning Hub free to start?", a: "Yes. Every learning track includes a structured module roadmap and links directly to reputable free platforms like Kaggle Learn, Cisco Skills for All, freeCodeCamp, and Microsoft Learn." },
-];
 
 // ─── Text & Export Helpers ────────────────────────────────────────────────────
 function renderText(text: string): React.ReactNode {
@@ -1117,34 +1021,6 @@ function ResumeRenderer({
   );
 }
 
-// ─── Floating Hero Card ───────────────────────────────────────────────────────
-function FloatingResumeCard({ example, accent, className = "" }: { example: { label: string; photo: string; data: ResumeData }; accent: string; className?: string }) {
-  const skills = example.data.skills.split(",").map(s => s.trim()).slice(0, 4);
-  return (
-    <div className={`w-[235px] sm:w-[260px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden text-left transition-transform duration-500 hover:-translate-y-1 ${className}`}>
-      <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
-      <div className="p-4 space-y-2.5">
-        <div className="flex items-center gap-3">
-          <img src={example.photo} alt={example.data.name} className="w-11 h-11 rounded-full object-cover border-2" style={{ borderColor: `${accent}45` }} />
-          <div className="min-w-0">
-            <p className="font-black text-slate-900 dark:text-white text-xs truncate">{example.data.name}</p>
-            <p className="text-[10px] font-semibold truncate" style={{ color: accent }}>{example.data.role}</p>
-            <p className="text-[9px] text-slate-400 truncate">{example.data.location}</p>
-          </div>
-        </div>
-        <p className="text-[9.5px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-xl">
-          {example.data.summary}
-        </p>
-        <div className="flex flex-wrap gap-1 pt-0.5">
-          {skills.map((s, i) => (
-            <span key={i} className="text-[8.5px] font-semibold px-2 py-0.5 rounded-md" style={{ backgroundColor: `${accent}14`, color: accent }}>{s}</span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Cover Letter Renderer ────────────────────────────────────────────────────
 function CoverLetterRenderer({
   data, template, themeColor, photo, showPhoto, fontStack, pageSizeId,
@@ -1517,21 +1393,6 @@ export default function BoscoResumeApp() {
   const [aiUsedToday, setAiUsedToday] = useState(0);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
-  // Landing state
-  const [selectedCategory, setSelectedCategory] = useState<"all" | TemplateCategory>("all");
-  const [activeExampleKey, setActiveExampleKey] = useState<string>("analyst");
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const sliderRef = useRef<HTMLDivElement>(null);
-
-  // Contact form state
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactNeed, setContactNeed] = useState("Resume Help");
-  const [contactMsg, setContactMsg] = useState("");
-  const [contactSent, setContactSent] = useState(false);
-
   // Editor & Cover Letter Mobile Pane state
   const [editorStep, setEditorStep] = useState<"profile" | "content" | "design" | "sections">("profile");
   const [mobilePane, setMobilePane] = useState<"edit" | "preview" | "tools">("edit");
@@ -1785,7 +1646,6 @@ export default function BoscoResumeApp() {
     const ex = ROLE_EXAMPLES[key];
     if (!ex) return;
     dispatchHistory({ type: "SET_ALL", data: ex.data, recordHistory: true });
-    setActiveExampleKey(key);
     setPhoto(ex.photo);
     setShowPhoto(true);
     if (goEditor) setView("editor");
@@ -1812,23 +1672,6 @@ export default function BoscoResumeApp() {
   const removeCustomSection = (id: string) => {
     setCustomSections(prev => prev.filter(s => s.id !== id));
     setSectionOrder(prev => prev.filter(k => k !== `custom:${id}`));
-  };
-
-  const scrollTemplates = (dir: "left" | "right") => {
-    if (!sliderRef.current) return;
-    const amount = sliderRef.current.clientWidth * 0.8;
-    sliderRef.current.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
-  };
-
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!contactName.trim() || !contactMsg.trim()) return;
-    const subject = encodeURIComponent(`[${PLATFORM_CONFIG.brandName}] ${contactNeed} — ${contactName}`);
-    const body = encodeURIComponent(`Name: ${contactName}\nEmail: ${contactEmail || "Not provided"}\nTopic: ${contactNeed}\n\nMessage:\n${contactMsg}`);
-    window.location.href = `mailto:${PLATFORM_CONFIG.contactEmail}?subject=${subject}&body=${body}`;
-    setContactSent(true);
-    setContactName(""); setContactEmail(""); setContactMsg("");
-    notify("Opened your email client to send message");
   };
 
   useEffect(() => {
@@ -1963,407 +1806,91 @@ export default function BoscoResumeApp() {
     </div>
   ) : null;
 
-  const courseModalEl = activeCourse ? (
-    <div className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className={`w-full max-w-lg rounded-2xl border p-6 space-y-4 shadow-2xl ${dark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-900"}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white" style={{ backgroundColor: activeCourse.accent }}>{activeCourse.level} · {activeCourse.duration}</span>
-            <h3 className="text-lg font-black mt-2">{activeCourse.title}</h3>
-          </div>
-          <button type="button" onClick={() => setActiveCourse(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
-        </div>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{activeCourse.summary}</p>
-        <div className="space-y-1.5">
-          <p className="text-xs font-black uppercase text-slate-400">Learning Roadmap</p>
-          {activeCourse.modules.map((m, i) => (
-            <div key={i} className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${dark ? "bg-slate-800 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
-              <CheckCircle size={13} className="text-emerald-500 shrink-0" /><span>{m}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          <a href={activeCourse.freeResourceUrl} target="_blank" rel="noopener noreferrer" className="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-            {activeCourse.freeResourceName} <ExternalLink size={13} />
-          </a>
-          <button type="button" onClick={() => { setActiveCourse(null); setView("editor"); }} className={`py-2.5 px-4 rounded-xl border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>
-            Add Skills to Resume
-          </button>
-        </div>
-      </div>
-    </div>
-  ) : null;
-
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. LANDING PAGE
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === "landing") {
-    const visibleTemplates = selectedCategory === "all" ? RESUME_TEMPLATES : RESUME_TEMPLATES.filter(t => t.category === selectedCategory);
-    const activeExample = ROLE_EXAMPLES[activeExampleKey] || ROLE_EXAMPLES.analyst;
-    const courseIcons: Record<string, React.ReactNode> = {
-      "data-analytics": <Database size={18} />, cybersecurity: <Shield size={18} />,
-      "web-dev": <Code2 size={18} />, "cloud-it": <Cloud size={18} />,
-      "project-mgmt": <BookOpen size={18} />, "electrical-solar": <Cpu size={18} />,
-    };
+    const homeTemplates = RESUME_TEMPLATES.map(t => ({
+      ...t,
+      isFree: isTemplateUnlocked(t.id, "free"),
+    }));
+    const homeRoles = Object.entries(ROLE_EXAMPLES).map(([key, ex]) => ({
+      key,
+      label: ex.label,
+      personName: ex.data.name,
+      roleTitle: ex.data.role,
+      location: ex.data.location,
+    }));
 
     return (
-      <div className={`min-h-screen transition-colors ${dark ? "bg-slate-950 text-slate-100" : "bg-white text-slate-900"}`}>
+      <>
         {toastEl}
-        {courseModalEl}
-
-        {restorePrompt && (
-          <div className="bg-blue-600 text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-center gap-3">
-            <Clock size={14} /><span>Saved draft found in this browser.</span>
-            <button type="button" onClick={restoreAutosave} className="underline font-bold">Resume Editing</button>
-            <button type="button" onClick={() => setRestorePrompt(false)} className="opacity-80 hover:opacity-100"><X size={14} /></button>
-          </div>
-        )}
-
-        <nav className={`sticky top-0 z-50 border-b backdrop-blur-md ${dark ? "bg-slate-950/90 border-slate-800" : "bg-white/90 border-slate-200"}`}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-black text-base sm:text-lg tracking-tight">
-              <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center"><FileText size={16} /></div>
-              <span>{PLATFORM_CONFIG.brandPrefix}<span className="text-blue-600">{PLATFORM_CONFIG.brandHighlight}</span></span>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-              <a href="#templates" className="hover:text-blue-600 transition-colors">Templates</a>
-              <Link href="/resume-checker" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
-                <CheckCircle size={13} className="text-indigo-500" /> Resume Checker
-              </Link>
-              <Link href="/pricing" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
-                <Crown size={13} className="text-amber-500" /> Pricing
-              </Link>
-              <Link href="/resume-help" className="hover:text-blue-600 transition-colors">Resume Help</Link>
-              <Link href="/jobs" className="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
-                <Briefcase size={13} className="text-blue-600" /> Rwanda &amp; Global Jobs
-              </Link>
-              <a href="#courses" className="hover:text-blue-600 transition-colors">Courses</a>
-              <a href="#contact" className="hover:text-blue-600 transition-colors">Contact Us</a>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-xl border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
-              <button type="button" onClick={() => setView("cover-letter")} className={`hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-bold border ${dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600"}`}>Cover Letter</button>
-              <Link href="/login" className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border ${session ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : (dark ? "border-slate-700 hover:border-blue-500" : "border-slate-200 hover:border-blue-600")}`}>
-                {session ? (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="max-w-[100px] truncate">{displayName}</span>
-                  </>
-                ) : (
-                  <>
-                    <LogIn size={13} /> Sign In
-                  </>
-                )}
-              </Link>
-              <button type="button" onClick={() => setView("editor")} className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Build My Resume</button>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
-                className={`lg:hidden p-2 rounded-xl border ${dark ? "border-slate-700 text-slate-200" : "border-slate-200 text-slate-700"}`}
-              >
-                {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {mobileMenuOpen && (
-            <div className={`lg:hidden border-t px-4 py-3 space-y-1 text-sm font-bold ${dark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-900">
-                {session ? <><Crown size={15} /> {displayName} ({entitlements.name} Plan)</> : <><LogIn size={15} /> Sign In / Create Account</>}
-              </Link>
-              <Link href="/resume-checker" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
-                <CheckCircle size={15} className="text-indigo-500" /> Free ATS Resume Checker
-              </Link>
-              <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
-                <Crown size={15} className="text-amber-500" /> Pricing (MoMo &amp; Card)
-              </Link>
-              <Link href="/jobs" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
-                <Briefcase size={15} className="text-blue-600" /> Rwanda &amp; Global Jobs + Waitlist
-              </Link>
-              <Link href="/resume-help" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">
-                <BookOpen size={15} className="text-blue-600" /> Resume Help &amp; Guides
-              </Link>
-              <button type="button" onClick={() => { setMobileMenuOpen(false); setView("cover-letter"); }} className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Cover Letter Studio</button>
-              <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Templates</a>
-              <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Courses</a>
-              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900">Contact Us</a>
-              {session && (
-                <button type="button" onClick={() => { setMobileMenuOpen(false); handleSignOut(); }} className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
-                  <LogOut size={15} /> Sign Out
-                </button>
-              )}
-            </div>
-          )}
-        </nav>
-
-        {/* Signed-In Workspace Bar */}
-        {session && (
-          <div className={`border-b ${dark ? "bg-slate-900 border-slate-800" : "bg-blue-50/70 border-blue-100"}`}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-black text-slate-900 dark:text-white">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  Welcome back, {displayName}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black uppercase">
-                  <Crown size={10} /> {entitlements.name} Plan
-                </span>
-                <span className="text-slate-600 dark:text-slate-300 font-semibold">
-                  · {cloudResumes.length}/{entitlements.maxCloudResumes} Cloud Resumes
-                </span>
-                <span className="text-slate-600 dark:text-slate-300 font-semibold">
-                  · {aiRemaining}/{entitlements.dailyAiCredits} AI Credits Today
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {profile?.role === "admin" && (
-                  <Link
-                    href="/admin"
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
-                  >
-                    Admin
-                  </Link>
-                )}
-                <Link
-                  href="/login"
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold ${dark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-blue-200 text-blue-700 hover:border-blue-400"}`}
-                >
-                  My Account
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setView("editor")}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
-                >
-                  Open Cloud Editor
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 inline-flex items-center gap-1"
-                >
-                  <LogOut size={13} /> Sign Out
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <header className="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-22 grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800">
-                <Sparkles size={13} /> Online Resume, Cover Letter &amp; Career Hub
-              </div>
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08]">
-                Build a Better Resume. <span className="text-blue-600">Create Better Opportunities.</span>
-              </h1>
-              <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Customize every section title and order, sync resumes to your cloud account, explore live Rwanda &amp; global job openings, and export clean PDF, DOCX, or TXT files.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
-                <button type="button" onClick={() => setView("editor")} className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
-                  Build My Resume <ChevronRight size={16} />
-                </button>
-                <Link href="/jobs" className={`w-full sm:w-auto px-6 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-700 bg-slate-900 hover:border-blue-500" : "border-slate-300 bg-white hover:border-blue-600"}`}>
-                  <Briefcase size={15} /> Rwanda &amp; Global Jobs
-                </Link>
-                <Link href="/pricing" className={`w-full sm:w-auto px-5 py-3.5 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 ${dark ? "border-slate-800 text-slate-300 hover:border-blue-500" : "border-slate-200 text-slate-700 hover:border-blue-600"}`}>
-                  <Crown size={15} className="text-amber-500" /> Pricing
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-6 relative flex justify-center items-center min-h-[300px]">
-              <div className="relative flex items-center justify-center">
-                <div className="hidden sm:block -mr-12 -rotate-6 translate-y-5 animate-float-slow"><FloatingResumeCard example={ROLE_EXAMPLES.marketing} accent="#0f766e" /></div>
-                <div className="relative z-10 animate-float"><FloatingResumeCard example={ROLE_EXAMPLES.analyst} accent="#1e40af" /></div>
-                <div className="hidden xl:block -ml-12 rotate-6 translate-y-6 animate-float-delayed"><FloatingResumeCard example={ROLE_EXAMPLES.engineer} accent="#0f172a" /></div>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <section id="templates" className={`py-14 sm:py-18 px-4 sm:px-8 ${dark ? "bg-slate-900/40" : "bg-slate-50"} border-b ${dark ? "border-slate-800" : "border-slate-200"}`}>
-          <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">10 Distinct Layouts</p>
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Pick a template and start editing</h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">Edit and preview any layout freely. 1 Free template + 9 Bosco Plus templates.</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {Object.entries(ROLE_EXAMPLES).map(([k, ex]) => (
-                  <button key={k} type="button" onClick={() => setActiveExampleKey(k)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${activeExampleKey === k ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900" : (dark ? "border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-600")}`}>{ex.label}</button>
-                ))}
-                <div className="flex items-center gap-1.5 ml-auto sm:ml-2">
-                  <button type="button" onClick={() => scrollTemplates("left")} aria-label="Previous templates" className={`p-2.5 rounded-full border shadow-sm ${dark ? "bg-slate-900 border-slate-700 hover:border-blue-500 text-white" : "bg-white border-slate-200 hover:border-blue-600 text-slate-800"}`}><ChevronLeft size={18} /></button>
-                  <button type="button" onClick={() => scrollTemplates("right")} aria-label="Next templates" className={`p-2.5 rounded-full border shadow-sm ${dark ? "bg-slate-900 border-slate-700 hover:border-blue-500 text-white" : "bg-white border-slate-200 hover:border-blue-600 text-slate-800"}`}><ChevronRight size={18} /></button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {TEMPLATE_CATEGORIES.map(cat => (
-                <button key={cat.id} type="button" onClick={() => { setSelectedCategory(cat.id); if (sliderRef.current) sliderRef.current.scrollTo({ left: 0, behavior: "smooth" }); }} className={`px-3.5 py-1.5 rounded-full text-xs font-bold ${selectedCategory === cat.id ? "bg-blue-600 text-white" : (dark ? "bg-slate-800 text-slate-300" : "bg-white border border-slate-200 text-slate-600")}`}>{cat.label}</button>
-              ))}
-            </div>
-
-            <div ref={sliderRef} className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth" style={{ scrollbarWidth: "none" }}>
-              {visibleTemplates.map(preset => {
-                const isFreeTpl = isTemplateUnlocked(preset.id, "free");
-                return (
-                  <div
-                    key={preset.id}
-                    onClick={() => { selectTemplate(preset); dispatchHistory({ type: "SET_ALL", data: activeExample.data, recordHistory: true }); setPhoto(activeExample.photo); setShowPhoto(true); setView("editor"); }}
-                    className={`group cursor-pointer flex-none w-[250px] sm:w-[285px] snap-start rounded-2xl border p-3 transition-all hover:shadow-xl hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}
-                  >
-                    <div className={`aspect-[210/297] rounded-xl overflow-hidden relative flex items-start justify-center ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-                      <div className="origin-top scale-[0.30] sm:scale-[0.33] pointer-events-none shadow-md">
-                        <ResumeRenderer
-                          idAttr={`preview-${preset.id}`} data={activeExample.data} preset={preset}
-                          themeColor={preset.accent} photo={activeExample.photo} showPhoto={true}
-                          sectionOrder={DEFAULT_SECTION_ORDER} customSections={[]} showQR={false}
-                          labels={DEFAULT_LABELS} fontStack={fontStack} densityId="balanced" pageSizeId="a4"
-                        />
-                      </div>
-                      <div className="absolute inset-0 bg-slate-950/15 group-hover:bg-slate-950/45 transition-colors flex items-center justify-center p-4">
-                        <span className="px-4 py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white text-xs font-bold shadow-xl transition-transform group-hover:scale-105">Use This Resume</span>
-                      </div>
-                    </div>
-                    <div className="pt-3 px-1 flex items-center justify-between gap-2">
-                      <div className="min-w-0"><p className="text-sm font-black truncate group-hover:text-blue-600">{preset.name}</p><p className="text-[11px] text-slate-500 capitalize">{preset.category}</p></div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {isFreeTpl ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Free
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-0.5">
-                            <Crown size={9} /> Plus
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section id="courses" className="py-16 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="max-w-2xl mb-10">
-              <p className="text-xs font-black uppercase tracking-widest text-blue-600 mb-1">Career Learning Hub</p>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Learn in-demand skills for your next role</h2>
-              <p className="text-sm text-slate-500 mt-1.5">Explore structured tracks in Data Analytics, Cybersecurity, Web Development, Cloud, and more.</p>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {COURSES.map(course => (
-                <div key={course.id} className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 transition-all hover:shadow-lg hover:border-blue-500 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ backgroundColor: course.accent }}>{courseIcons[course.id]}</div>
-                      <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{course.level}</span>
-                    </div>
-                    <div><h3 className="text-base font-black">{course.title}</h3><p className="text-[11px] text-slate-400">{course.duration}</p></div>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{course.summary}</p>
-                    <div className="flex flex-wrap gap-1.5">{course.skills.map(sk => <span key={sk} className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${dark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-700"}`}>{sk}</span>)}</div>
-                  </div>
-                  <button type="button" onClick={() => setActiveCourse(course)} className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                    View Course Roadmap <ChevronRight size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="tools" className={`py-16 px-4 sm:px-8 border-y ${dark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
-          <div className="max-w-7xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-8">Full control over your resume</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[
-                { icon: <Layout size={18} />, title: "Reorder & Rename Every Section", desc: "Move Work Experience under Skills, rename any heading, and add custom sections across all 10 templates." },
-                { icon: <Cloud size={18} />, title: "Cloud Sync Across Devices", desc: "Save resumes securely to your Supabase account and edit them from laptop or mobile." },
-                { icon: <Target size={18} />, title: "Job-Description & Formatting Check", desc: "Inspect keyword overlap, contact/section completeness, and formatting flags with clear explanations." },
-                { icon: <Wand2 size={18} />, title: "Truthful AI & Proofreading", desc: "Refine wording and catch typos or passive phrases while keeping your real history intact." },
-                { icon: <FileDown size={18} />, title: "PDF, DOCX, TXT & JSON Exports", desc: "Export A4 or US Letter PDFs, Word-compatible DOCX files, plain-text TXT, or JSON backups." },
-                { icon: <FileText size={18} />, title: "Coordinated Cover Letter Builder", desc: "Generate a cover letter from your resume details and export in 6 matching layouts." },
-              ].map((item, idx) => (
-                <div key={idx} className={`p-5 rounded-2xl border space-y-2 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                  <div className="w-9 h-9 rounded-lg bg-blue-600/10 text-blue-600 flex items-center justify-center">{item.icon}</div>
-                  <h3 className="text-sm font-black">{item.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" className="py-16 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-5 space-y-4">
-              <p className="text-xs font-black uppercase tracking-widest text-blue-600">Contact Us</p>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Need help or have a request?</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Reach out directly for resume template requests, career course suggestions, bug reports, or partnerships.</p>
-              <div className={`p-4 rounded-2xl border space-y-3 ${dark ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
-                <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-blue-600 hover:underline break-all"><Mail size={16} className="shrink-0" /> {PLATFORM_CONFIG.contactEmail}</a>
-                <a href={PLATFORM_CONFIG.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600"><Linkedin size={16} className="shrink-0" /> Connect on LinkedIn</a>
-              </div>
-            </div>
-            <form onSubmit={handleContactSubmit} className={`md:col-span-7 rounded-2xl border p-6 space-y-4 shadow-sm ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div><label className="block text-xs font-bold mb-1">Your Name</label><input required value={contactName} onChange={e => setContactName(e.target.value)} placeholder="Full name" className={`w-full px-3 py-2.5 rounded-xl border text-sm ${inputCls}`} /></div>
-                <div><label className="block text-xs font-bold mb-1">Your Email</label><input type="email" required value={contactEmail} onChange={e => setContactEmail(e.target.value)} placeholder="you@example.com" className={`w-full px-3 py-2.5 rounded-xl border text-sm ${inputCls}`} /></div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">What do you need help with?</label>
-                <select value={contactNeed} onChange={e => setContactNeed(e.target.value)} className={`w-full px-3 py-2.5 rounded-xl border text-sm ${inputCls}`}>
-                  <option>Resume Help</option><option>Cover Letter Support</option><option>Course / Learning Request</option><option>Feature Suggestion or Bug Report</option><option>Business / Partnership</option>
-                </select>
-              </div>
-              <div><label className="block text-xs font-bold mb-1">Message</label><textarea required rows={4} value={contactMsg} onChange={e => setContactMsg(e.target.value)} placeholder="Tell us what you need..." className={`w-full p-3 rounded-xl border text-sm resize-y ${inputCls}`} /></div>
-              <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><Send size={15} /> Send Message</button>
-              {contactSent && <p className="text-xs text-emerald-600 font-semibold flex items-center gap-1.5"><CheckCircle size={14} /> Opened your email app addressed to {PLATFORM_CONFIG.contactEmail}.</p>}
-            </form>
-          </div>
-        </section>
-
-        <section id="faq" className={`py-16 px-4 sm:px-8 border-t ${dark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
-          <div className="max-w-3xl mx-auto space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-6">Frequently Asked Questions</h2>
-            {FAQ_ITEMS.map((item, i) => (
-              <div key={i} className={`rounded-2xl border overflow-hidden ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                <button type="button" onClick={() => setOpenFaq(openFaq === i ? null : i)} className="w-full px-5 py-4 text-left flex items-center justify-between gap-3 text-sm font-bold">
-                  <span>{item.q}</span><ChevronDown size={16} className={`shrink-0 text-slate-400 transition-transform ${openFaq === i ? "rotate-180" : ""}`} />
-                </button>
-                {openFaq === i && <div className="px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-3">{item.a}</div>}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <footer className={`py-8 px-4 sm:px-8 border-t ${dark ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-white"}`}>
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <span className="font-black text-slate-900 dark:text-white">{PLATFORM_CONFIG.brandName}</span>
-              <Link href="/resume-checker" className="hover:text-blue-600 font-semibold">Resume Checker</Link>
-              <Link href="/pricing" className="hover:text-blue-600 font-semibold">Pricing</Link>
-              <Link href="/resume-help" className="hover:text-blue-600 font-semibold">Resume Help</Link>
-              <Link href="/jobs" className="hover:text-blue-600 font-semibold">Live Jobs</Link>
-              <Link href="/login" className="hover:text-blue-600 font-semibold">Account</Link>
-              <a href={`mailto:${PLATFORM_CONFIG.contactEmail}`} className="hover:text-blue-600 flex items-center gap-1"><Mail size={12} /> {PLATFORM_CONFIG.contactEmail}</a>
-            </div>
-            <div className="flex items-center gap-1">Built with <Heart size={12} className="text-red-500 fill-red-500" /> by <span className="font-bold text-slate-900 dark:text-white">Bosco Habarugira</span></div>
-          </div>
-        </footer>
-
-        <style>{`@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}.animate-float{animation:float 5s ease-in-out infinite}.animate-float-slow{animation:float 6.5s ease-in-out infinite .8s}.animate-float-delayed{animation:float 6s ease-in-out infinite 1.6s}`}</style>
-      </div>
+        <HomeLanding
+          brandPrefix={PLATFORM_CONFIG.brandPrefix}
+          brandHighlight={PLATFORM_CONFIG.brandHighlight}
+          brandName={PLATFORM_CONFIG.brandName}
+          contactEmail={PLATFORM_CONFIG.contactEmail}
+          linkedinUrl={PLATFORM_CONFIG.linkedinUrl}
+          dark={dark}
+          onToggleDark={() => setDark(!dark)}
+          sessionSignedIn={Boolean(session)}
+          isAdmin={profile?.role === "admin"}
+          displayName={displayName}
+          planName={entitlements.name}
+          cloudResumesCount={cloudResumes.length}
+          maxCloudResumes={entitlements.maxCloudResumes}
+          aiRemaining={aiRemaining}
+          dailyAiCredits={entitlements.dailyAiCredits}
+          onSignOut={handleSignOut}
+          restorePrompt={restorePrompt}
+          onRestoreAutosave={restoreAutosave}
+          onDismissRestore={() => setRestorePrompt(false)}
+          templates={homeTemplates}
+          roleOptions={homeRoles}
+          renderTemplatePreview={(presetId, roleKey, accentColor, idSuffix) => {
+            const preset = RESUME_TEMPLATES.find(t => t.id === presetId) || RESUME_TEMPLATES[0];
+            const ex = ROLE_EXAMPLES[roleKey] || ROLE_EXAMPLES.analyst;
+            return (
+              <ResumeRenderer
+                idAttr={`preview-${preset.id}-${idSuffix}`}
+                data={ex.data}
+                preset={preset}
+                themeColor={accentColor}
+                photo={ex.photo}
+                showPhoto={true}
+                sectionOrder={DEFAULT_SECTION_ORDER}
+                customSections={[]}
+                showQR={false}
+                labels={DEFAULT_LABELS}
+                fontStack={fontStack}
+                densityId="balanced"
+                pageSizeId="a4"
+              />
+            );
+          }}
+          onOpenEditor={(opts) => {
+            if (opts?.templateId) {
+              const found = RESUME_TEMPLATES.find(t => t.id === opts.templateId);
+              if (found) setTemplateId(found.id);
+            }
+            if (opts?.accentColor) {
+              setThemeColor(opts.accentColor);
+            } else if (opts?.templateId) {
+              const found = RESUME_TEMPLATES.find(t => t.id === opts.templateId);
+              if (found) setThemeColor(found.accent);
+            }
+            if (opts?.roleKey && ROLE_EXAMPLES[opts.roleKey]) {
+              const ex = ROLE_EXAMPLES[opts.roleKey];
+              dispatchHistory({ type: "SET_ALL", data: ex.data, recordHistory: true });
+              setPhoto(ex.photo);
+              setShowPhoto(true);
+            }
+            setView("editor");
+          }}
+          onOpenCoverLetter={() => setView("cover-letter")}
+          onNotify={notify}
+        />
+      </>
     );
   }
 
