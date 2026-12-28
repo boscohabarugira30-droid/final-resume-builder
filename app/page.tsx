@@ -1,6 +1,6 @@
 // @ts-nocheck
 "use client";
-import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
+import React, { useState, useEffect, useRef, useCallback, useReducer, useMemo } from "react";
 import Link from "next/link";
 import {
   Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera,
@@ -28,7 +28,9 @@ import {
   type CloudResumeRecord,
 } from "@/lib/supabase-rest";
 import { getPlanEntitlements, isTemplateUnlocked } from "@/lib/plans";
+import { calculateResumeScore, type ResumeScoreSuggestion } from "@/lib/resume-score";
 import UpgradeModal from "@/components/UpgradeModal";
+import ResumeScoreBar from "@/components/ResumeScoreBar";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -740,10 +742,10 @@ function QRCodeSVG({ value, size = 56, color = "#0f172a" }: { value: string; siz
 
 // ─── Rich Textarea ────────────────────────────────────────────────────────────
 function RichTextarea({
-  label, fieldKey, value, onChange, rows, dark, placeholder,
+  label, fieldKey, value, onChange, rows, dark, placeholder, inputId, highlighted = false,
 }: {
   label: string; fieldKey: keyof ResumeData; value: string; onChange: (k: keyof ResumeData, v: string) => void;
-  rows: number; dark: boolean; placeholder?: string;
+  rows: number; dark: boolean; placeholder?: string; inputId?: string; highlighted?: boolean;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const selRef = useRef({ start: 0, end: 0 });
@@ -779,8 +781,8 @@ function RichTextarea({
 
   return (
     <div>
-      <label className={`block text-xs font-bold mb-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
-      <div className={`rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/30 ${dark ? "border-slate-700" : "border-slate-200"}`}>
+      <label htmlFor={inputId} className={`block text-xs font-bold mb-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
+      <div className={`rounded-xl border overflow-hidden transition-all focus-within:ring-2 focus-within:ring-blue-500/30 ${highlighted ? "ring-2 ring-blue-500 border-blue-500" : (dark ? "border-slate-700" : "border-slate-200")}`}>
         <div className={`flex items-center gap-1 px-2 py-1 border-b ${dark ? "bg-slate-800 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
           <button type="button" aria-label="Bold" className={btnCls} onMouseDown={e => { e.preventDefault(); format("bold"); }}><Bold size={12} /></button>
           <button type="button" aria-label="Italic" className={btnCls} onMouseDown={e => { e.preventDefault(); format("italic"); }}><Italic size={12} /></button>
@@ -788,6 +790,7 @@ function RichTextarea({
           <span className="ml-auto text-[10px] text-slate-400">{value.trim() ? value.trim().split(/\s+/).length : 0}w</span>
         </div>
         <textarea
+          id={inputId}
           ref={taRef} rows={rows} placeholder={placeholder} value={value}
           onChange={e => onChange(fieldKey, e.target.value)}
           onSelect={saveSel} onKeyUp={saveSel} onMouseUp={saveSel} onFocus={saveSel}
@@ -1519,12 +1522,39 @@ export default function BoscoResumeApp() {
   const [restorePrompt, setRestorePrompt] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [highlightedField, setHighlightedField] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const entitlements = getPlanEntitlements(profile?.plan);
   const activePreset = RESUME_TEMPLATES.find(t => t.id === templateId) || RESUME_TEMPLATES[0];
   const fontStack = FONT_OPTIONS.find(f => f.id === fontId)?.stack || FONT_OPTIONS[0].stack;
   const currentTemplateUnlocked = isTemplateUnlocked(templateId, profile?.plan);
   const aiRemaining = Math.max(0, entitlements.dailyAiCredits - aiUsedToday);
+  const resumeScore = useMemo(() => calculateResumeScore(data), [data]);
+
+  const handleJumpToScoreItem = useCallback((item: ResumeScoreSuggestion) => {
+    setMobilePane("edit");
+    setEditorStep(item.targetStep);
+    setHighlightedField(item.targetField);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setHighlightedField(null), 1800);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`editor-field-${item.targetField}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
+        }
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -2249,8 +2279,17 @@ export default function BoscoResumeApp() {
   // 2. RESUME BUILDER WORKSPACE
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === "editor") {
+    const fieldHighlightCls = (key: string) =>
+      highlightedField === key ? "ring-2 ring-blue-500 border-blue-500" : "";
+
     const editorFormBody = (
       <div className="space-y-4">
+        <ResumeScoreBar
+          result={resumeScore}
+          dark={dark}
+          onSelectSuggestion={handleJumpToScoreItem}
+        />
+
         <div className={`grid grid-cols-4 gap-1 p-1 rounded-xl ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
           {[
             { id: "profile", label: "Profile" },
@@ -2322,21 +2361,29 @@ export default function BoscoResumeApp() {
               </div>
             </div>
             {([["Full Name", "name"], ["Target Title / Role", "role"], ["Email", "email"], ["Phone", "phone"], ["Location", "location"], ["LinkedIn", "linkedin"], ["Website / Portfolio", "website"]] as [string, keyof ResumeData][]).map(([lbl, key]) => (
-              <div key={key}><label className="block text-xs font-bold mb-1">{lbl}</label><input value={data[key]} onChange={e => update(key, e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
+              <div key={key}>
+                <label htmlFor={`editor-field-${key}`} className="block text-xs font-bold mb-1">{lbl}</label>
+                <input
+                  id={`editor-field-${key}`}
+                  value={data[key]}
+                  onChange={e => update(key, e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls(key)}`}
+                />
+              </div>
             ))}
           </div>
         )}
 
         {editorStep === "content" && (
           <div className="space-y-3.5">
-            <RichTextarea label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
-            <RichTextarea label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
-            <RichTextarea label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
-            <RichTextarea label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.education}</label><textarea rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.certifications}</label><textarea rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.languages}</label><input value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
+            <RichTextarea inputId="editor-field-summary" highlighted={highlightedField === "summary"} label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
+            <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
+            <RichTextarea inputId="editor-field-projects" highlighted={highlightedField === "projects"} label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
+            <RichTextarea inputId="editor-field-achievements" highlighted={highlightedField === "achievements"} label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
+            <div><label htmlFor="editor-field-skills" className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input id="editor-field-skills" value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("skills")}`} /></div>
+            <div><label htmlFor="editor-field-education" className="block text-xs font-bold mb-1">{sectionLabels.education}</label><textarea id="editor-field-education" rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("education")}`} /></div>
+            <div><label htmlFor="editor-field-certifications" className="block text-xs font-bold mb-1">{sectionLabels.certifications}</label><textarea id="editor-field-certifications" rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("certifications")}`} /></div>
+            <div><label htmlFor="editor-field-languages" className="block text-xs font-bold mb-1">{sectionLabels.languages}</label><input id="editor-field-languages" value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("languages")}`} /></div>
           </div>
         )}
 
@@ -2500,6 +2547,25 @@ export default function BoscoResumeApp() {
             </div>
             <button type="button" onClick={undo} disabled={!past.length} aria-label="Undo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Undo2 size={15} /></button>
             <button type="button" onClick={redo} disabled={!future.length} aria-label="Redo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Redo2 size={15} /></button>
+            <span
+              title={`Live Resume Score: ${resumeScore.score}% (${resumeScore.label})`}
+              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                resumeScore.tier === "strong"
+                  ? dark
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : resumeScore.tier === "good"
+                  ? dark
+                    ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                  : dark
+                  ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              }`}
+            >
+              <span className="tabular-nums">{resumeScore.score}%</span>
+              <span className="font-bold opacity-85">· {resumeScore.label}</span>
+            </span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="relative">
@@ -2592,7 +2658,7 @@ export default function BoscoResumeApp() {
         </header>
 
         <div className={`md:hidden grid grid-cols-3 border-b no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-          {[{ id: "edit", label: "Edit" }, { id: "preview", label: "Preview" }, { id: "tools", label: `ATS & AI (${checklist.passed}/${checklist.total})` }].map(t => (
+          {[{ id: "edit", label: `Edit · ${resumeScore.score}%` }, { id: "preview", label: "Preview" }, { id: "tools", label: `ATS & AI (${checklist.passed}/${checklist.total})` }].map(t => (
             <button key={t.id} type="button" onClick={() => setMobilePane(t.id as any)} className={`py-2.5 text-xs font-bold border-b-2 ${mobilePane === t.id ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}>{t.label}</button>
           ))}
         </div>
