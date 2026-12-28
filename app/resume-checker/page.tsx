@@ -1245,10 +1245,10 @@ export default function ResumeCheckerPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {/* Green: 80% Or above */}
+            {/* Green: 80%–100% */}
             <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xs">
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/70 text-xs font-black">
-                80% Or above
+                80%–100%
               </span>
               <div className="h-1.5 w-full rounded-full bg-emerald-500" />
               <div className="space-y-1.5">
@@ -1261,10 +1261,10 @@ export default function ResumeCheckerPage() {
               </div>
             </div>
 
-            {/* Amber: 60% Or below */}
+            {/* Amber: 41%–79% */}
             <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xs">
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700/70 text-xs font-black">
-                60% Or below
+                41%–79%
               </span>
               <div className="h-1.5 w-full rounded-full bg-amber-500" />
               <div className="space-y-1.5">
@@ -1277,10 +1277,10 @@ export default function ResumeCheckerPage() {
               </div>
             </div>
 
-            {/* Red: 40% Or below */}
+            {/* Red: 40% or below */}
             <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xs">
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/70 text-xs font-black">
-                40% Or below
+                40% or below
               </span>
               <div className="h-1.5 w-full rounded-full bg-rose-500" />
               <div className="space-y-1.5">

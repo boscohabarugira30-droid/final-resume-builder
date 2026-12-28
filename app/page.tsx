@@ -1,6 +1,6 @@
 // @ts-nocheck
 "use client";
-import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
+import React, { useState, useEffect, useRef, useCallback, useReducer, useMemo } from "react";
 import Link from "next/link";
 import {
   Sparkles, Heart, ArrowLeft, Mail, Phone, Layout, Camera,
@@ -28,7 +28,11 @@ import {
   type CloudResumeRecord,
 } from "@/lib/supabase-rest";
 import { getPlanEntitlements, isTemplateUnlocked } from "@/lib/plans";
+import { calculateResumeScore, type ResumeScoreSuggestion } from "@/lib/resume-score";
+import { analyzeJobKeywords } from "@/lib/keyword-match";
 import UpgradeModal from "@/components/UpgradeModal";
+import ResumeScoreBar from "@/components/ResumeScoreBar";
+import JobTailorPanel from "@/components/JobTailorPanel";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -385,19 +389,6 @@ const ROLE_EXAMPLES: Record<string, { label: string; photo: string; data: Resume
   },
 };
 
-const STOP_WORDS = new Set([
-  "about","above","after","again","against","all","also","and","any","are","because","been","before","being",
-  "below","between","both","but","can","could","did","does","doing","down","during","each","few","for","from",
-  "further","had","has","have","having","her","here","hers","herself","him","himself","his","how","into","its",
-  "itself","just","more","most","must","myself","need","nor","not","now","off","once","only","other","our",
-  "ours","ourselves","out","over","own","per","same","she","should","some","such","than","that","the","their",
-  "theirs","them","themselves","then","there","these","they","this","those","through","too","under","until",
-  "very","was","were","what","when","where","which","while","who","whom","why","will","with","work","working",
-  "would","you","your","yours","yourself","role","team","company","position","experience","years","ability",
-  "strong","skills","including","looking","join","help","make","within","across","using","ideal","candidate",
-  "responsibilities","requirements","qualifications","preferred","required","plus","apply","equal","opportunity"
-]);
-
 const FAQ_ITEMS = [
   { q: "Can I rename section titles and reorder sections on every template?", a: "Yes. Open the Sections tab in the editor to rename any heading (such as changing Work Experience to Career History) and drag or tap arrows to move any section—like placing Experience under Skills—across all 10 templates." },
   { q: "How does Cloud Sync work?", a: "Sign in with your free Bosco Resume account to save resumes directly to your private cloud workspace, access them from phone or laptop, and track your daily AI credits." },
@@ -520,19 +511,11 @@ function exportResumeDOCX(data: ResumeData, sectionOrder: string[], labels: Reco
 
 // ─── ATS & Grammar Analyzers ──────────────────────────────────────────────────
 function analyzeATS(data: ResumeData, jobDesc: string, template: TemplatePreset | undefined, customSections: CustomSection[]) {
-  const resumeText = `${data.role} ${data.summary} ${data.experience} ${data.projects} ${data.skills} ${data.education} ${data.certifications} ${data.achievements} ${customSections.map(s => s.content).join(" ")}`.toLowerCase();
-  const tokens = (jobDesc || "").toLowerCase().replace(/[^a-z0-9+#.\s-]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w));
-  const freq = new Map<string, number>();
-  tokens.forEach(w => freq.set(w, (freq.get(w) || 0) + 1));
-  for (let i = 0; i < tokens.length - 1; i++) {
-    const bg = `${tokens[i]} ${tokens[i + 1]}`;
-    if (tokens[i] !== tokens[i + 1]) freq.set(bg, (freq.get(bg) || 0) + 1);
-  }
-  const ranked = Array.from(freq.entries()).filter(([term, c]) => (term.includes(" ") ? c >= 2 : c >= 1)).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).map(([term]) => term);
-  const keywords = Array.from(new Set(ranked)).slice(0, 16);
-  const matched = keywords.filter(k => resumeText.includes(k));
-  const missing = keywords.filter(k => !resumeText.includes(k));
-  const keywordMatchPct = keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0;
+  const resumeText = `${data.role} ${data.summary} ${data.experience} ${data.projects} ${data.skills} ${data.education} ${data.certifications} ${data.achievements} ${customSections.map(s => s.content).join(" ")}`;
+  const kw = analyzeJobKeywords(resumeText, jobDesc, 14);
+  const matched = kw.matched;
+  const missing = kw.missing;
+  const keywordMatchPct = kw.matchPct;
   const contactOk = Boolean(data.name.trim() && /\S+@\S+\.\S+/.test(data.email) && data.phone.trim().length > 5 && data.location.trim());
   const sectionsPresent = [data.summary, data.experience, data.education, data.skills].filter(s => s.trim().length > 5).length;
   const formattingIssues: string[] = [];
@@ -540,9 +523,12 @@ function analyzeATS(data: ResumeData, jobDesc: string, template: TemplatePreset 
   if (!data.experience.includes("•") && !data.experience.includes("- ")) formattingIssues.push("Work experience lacks bullet points (•).");
   if (!contactOk) formattingIssues.push("Contact header is missing a valid email, phone, or location.");
   return {
+    hasJobDesc: kw.hasJobDesc,
     keywordMatchPct, matched, missing, contactOk, formattingIssues,
     reasons: [
-      `Keyword match: ${matched.length}/${keywords.length || 0} extracted job-description terms (${keywordMatchPct}%).`,
+      kw.hasJobDesc
+        ? `Keyword match: ${matched.length}/${kw.total} extracted job-description terms (${keywordMatchPct}%).`
+        : "Paste a job description above to calculate keyword match.",
       `Core sections populated: ${sectionsPresent}/4.`,
       contactOk ? "Contact details are complete." : "One or more contact fields need attention.",
     ],
@@ -740,10 +726,10 @@ function QRCodeSVG({ value, size = 56, color = "#0f172a" }: { value: string; siz
 
 // ─── Rich Textarea ────────────────────────────────────────────────────────────
 function RichTextarea({
-  label, fieldKey, value, onChange, rows, dark, placeholder,
+  label, fieldKey, value, onChange, rows, dark, placeholder, inputId, highlighted = false,
 }: {
   label: string; fieldKey: keyof ResumeData; value: string; onChange: (k: keyof ResumeData, v: string) => void;
-  rows: number; dark: boolean; placeholder?: string;
+  rows: number; dark: boolean; placeholder?: string; inputId?: string; highlighted?: boolean;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const selRef = useRef({ start: 0, end: 0 });
@@ -779,8 +765,8 @@ function RichTextarea({
 
   return (
     <div>
-      <label className={`block text-xs font-bold mb-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
-      <div className={`rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/30 ${dark ? "border-slate-700" : "border-slate-200"}`}>
+      <label htmlFor={inputId} className={`block text-xs font-bold mb-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
+      <div className={`rounded-xl border overflow-hidden transition-all focus-within:ring-2 focus-within:ring-blue-500/30 ${highlighted ? "ring-2 ring-blue-500 border-blue-500" : (dark ? "border-slate-700" : "border-slate-200")}`}>
         <div className={`flex items-center gap-1 px-2 py-1 border-b ${dark ? "bg-slate-800 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
           <button type="button" aria-label="Bold" className={btnCls} onMouseDown={e => { e.preventDefault(); format("bold"); }}><Bold size={12} /></button>
           <button type="button" aria-label="Italic" className={btnCls} onMouseDown={e => { e.preventDefault(); format("italic"); }}><Italic size={12} /></button>
@@ -788,6 +774,7 @@ function RichTextarea({
           <span className="ml-auto text-[10px] text-slate-400">{value.trim() ? value.trim().split(/\s+/).length : 0}w</span>
         </div>
         <textarea
+          id={inputId}
           ref={taRef} rows={rows} placeholder={placeholder} value={value}
           onChange={e => onChange(fieldKey, e.target.value)}
           onSelect={saveSel} onKeyUp={saveSel} onMouseUp={saveSel} onFocus={saveSel}
@@ -1289,12 +1276,13 @@ function CoverLetterRenderer({
 // ─── ATS & AI Assistant Drawer ────────────────────────────────────────────────
 function AssistantDrawer({
   data, templatePreset, customSections, onUpdate, dark,
-  aiRemaining, aiLimit, planName, onConsumeAiCredit,
+  aiRemaining, aiLimit, planName, onConsumeAiCredit, liveResumeScore,
 }: {
   data: ResumeData; templatePreset: TemplatePreset; customSections: CustomSection[];
   onUpdate: (k: keyof ResumeData, v: string) => void; dark: boolean;
   aiRemaining: number; aiLimit: number; planName: string;
   onConsumeAiCredit: (feature: string) => Promise<boolean>;
+  liveResumeScore: number;
 }) {
   const [tab, setTab] = useState<"ats" | "ai" | "proof">("ats");
   const [jobDesc, setJobDesc] = useState("");
@@ -1307,6 +1295,21 @@ function AssistantDrawer({
 
   const checklist = calcChecklist(data);
   const grammarIssues = checkGrammar(data);
+  const tailoringResumeInput = useMemo(
+    () => ({
+      role: data.role,
+      summary: data.summary,
+      experience: data.experience,
+      projects: data.projects,
+      skills: data.skills,
+      education: data.education,
+      certifications: data.certifications,
+      achievements: data.achievements,
+      languages: data.languages,
+      customText: customSections.map(s => s.content).join(" "),
+    }),
+    [data, customSections]
+  );
 
   const runAICoach = async () => {
     setCreditWarning(null);
@@ -1337,46 +1340,84 @@ function AssistantDrawer({
     <div className={`flex flex-col h-full ${dark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-900"}`}>
       <div className={`grid grid-cols-3 border-b ${dark ? "border-slate-700 bg-slate-800/50" : "border-slate-200 bg-slate-50"}`}>
         {[
-          { id: "ats", label: "ATS Check", icon: <Target size={13} /> },
+          { id: "ats", label: "Tailor & ATS", icon: <Target size={13} /> },
           { id: "ai", label: "AI Coach", icon: <Sparkles size={13} /> },
           { id: "proof", label: `Proof (${grammarIssues.length})`, icon: <SpellCheck size={13} /> },
         ].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id as any)} className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition-colors ${tab === t.id ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-700"}`}>
-            {t.icon}<span>{t.label}</span>
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id as any)}
+            className={`flex items-center justify-center gap-1 py-2.5 text-[11px] font-bold border-b-2 transition-colors ${
+              tab === t.id
+                ? "border-[#7a82f5] text-[#7a82f5]"
+                : dark
+                ? "border-transparent text-slate-400 hover:text-slate-200"
+                : "border-transparent text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            {t.icon}<span className="truncate">{t.label}</span>
           </button>
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
         {tab === "ats" && (
           <div className="space-y-4">
-            <div className={`p-3.5 rounded-2xl border ${card} space-y-2`}>
-              <div className="flex items-center justify-between"><span className="text-xs font-bold">Section Completeness</span><span className="text-xs font-black text-blue-600">{checklist.passed}/{checklist.total} ({checklist.pct}%)</span></div>
-              <div className={`h-2 rounded-full overflow-hidden ${dark ? "bg-slate-700" : "bg-slate-200"}`}><div className="h-full bg-blue-600 rounded-full" style={{ width: `${checklist.pct}%` }} /></div>
-            </div>
-            <textarea rows={4} value={jobDesc} onChange={e => setJobDesc(e.target.value)} placeholder="Paste a target job description to analyze keyword overlap..." className={`w-full p-3 rounded-xl border text-xs resize-none focus:outline-none ${inputCls}`} />
-            <button type="button" onClick={() => setAtsReport(analyzeATS(data, jobDesc, templatePreset, customSections))} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2">
-              <Search size={13} /> Run ATS &amp; Formatting Check
-            </button>
-            {atsReport && (
-              <div className="space-y-3">
-                <div className={`p-3.5 rounded-2xl border ${card} space-y-1.5`}>
-                  <div className="flex items-center justify-between"><span className="text-xs font-bold">Keyword Match</span><span className="text-lg font-black text-blue-600">{atsReport.keywordMatchPct}%</span></div>
-                  {atsReport.reasons.map((r, i) => <p key={i} className="text-[11px] text-slate-600 dark:text-slate-300">• {r}</p>)}
+            <JobTailorPanel
+              resume={tailoringResumeInput}
+              jobDesc={jobDesc}
+              onJobDescChange={setJobDesc}
+              onUpdateSkills={(nextSkills) => onUpdate("skills", nextSkills)}
+              liveResumeScore={liveResumeScore}
+              dark={dark}
+            />
+
+            <div className={`pt-3 border-t space-y-3 ${dark ? "border-slate-800" : "border-slate-200"}`}>
+              <div className={`p-3 rounded-2xl border ${card} space-y-2`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold">Section Completeness</span>
+                  <span className="text-xs font-black text-[#7a82f5]">{checklist.passed}/{checklist.total} ({checklist.pct}%)</span>
                 </div>
-                {atsReport.missing.length > 0 && (
-                  <div className={`p-3 rounded-xl border ${dark ? "border-amber-800/50 bg-amber-950/20" : "border-amber-200 bg-amber-50"}`}>
-                    <p className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-400 mb-1.5">Missing Terms (Click to add if true)</p>
-                    <div className="flex flex-wrap gap-1">
-                      {atsReport.missing.map(k => (
-                        <button key={k} type="button" onClick={() => onUpdate("skills", data.skills ? `${data.skills}, ${k}` : k)} className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-600/15 text-amber-900 dark:text-amber-200 hover:bg-amber-600 hover:text-white">+ {k}</button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <p className="text-[10px] text-slate-400">{atsReport.disclaimer}</p>
+                <div className={`h-1.5 rounded-full overflow-hidden ${dark ? "bg-slate-700" : "bg-slate-200"}`}>
+                  <div className="h-full bg-[#7a82f5] rounded-full transition-all" style={{ width: `${checklist.pct}%` }} />
+                </div>
               </div>
-            )}
+
+              <button
+                type="button"
+                onClick={() => setAtsReport(analyzeATS(data, jobDesc, templatePreset, customSections))}
+                className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-colors ${
+                  dark
+                    ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-100"
+                    : "bg-white hover:bg-slate-50 border-slate-300 text-slate-800"
+                }`}
+              >
+                <Search size={13} /> Run ATS &amp; Formatting Check
+              </button>
+
+              {atsReport && (
+                <div className="space-y-2.5">
+                  <div className={`p-3 rounded-2xl border ${card} space-y-1.5`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">ATS Formatting &amp; Match</span>
+                      {atsReport.hasJobDesc ? (
+                        <span className="text-sm font-black text-[#7a82f5]">{atsReport.keywordMatchPct}%</span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-slate-400">No JD pasted</span>
+                      )}
+                    </div>
+                    {atsReport.reasons.map((r, i) => (
+                      <p key={i} className={`text-[11px] ${dark ? "text-slate-300" : "text-slate-600"}`}>• {r}</p>
+                    ))}
+                    {atsReport.formattingIssues.map((issue, i) => (
+                      <p key={`fmt-${i}`} className={`text-[11px] font-semibold ${dark ? "text-amber-300" : "text-amber-700"}`}>⚠ {issue}</p>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-slate-400">{atsReport.disclaimer}</p>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1385,19 +1426,24 @@ function AssistantDrawer({
             <div className={`p-3.5 rounded-2xl border ${card} space-y-1.5`}>
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold">Truthful Resume Assistant</p>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-600/10 text-blue-600">
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${dark ? "bg-[#7a82f5]/20 text-[#c4c8ff]" : "bg-[#7a82f5]/15 text-[#4f57d8]"}`}>
                   {aiRemaining}/{aiLimit} credits left
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">Refines wording without inventing employers, degrees, or unverified metrics.</p>
+              <p className={`text-[11px] ${dark ? "text-slate-400" : "text-slate-500"}`}>Refines wording without inventing employers, degrees, or unverified metrics.</p>
+              {jobDesc.trim() && (
+                <p className={`text-[10px] font-bold flex items-center gap-1 pt-1 ${dark ? "text-emerald-300" : "text-emerald-700"}`}>
+                  <Check size={11} /> Tailoring with your pasted job description
+                </p>
+              )}
             </div>
             {creditWarning && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
+              <div className={`p-3 rounded-xl border text-[11px] font-semibold ${dark ? "bg-amber-950/50 border-amber-700 text-amber-200" : "bg-amber-50 border-amber-200 text-amber-900"}`}>
                 {creditWarning}
               </div>
             )}
-            <button type="button" onClick={runAICoach} disabled={aiLoading} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2">
-              {aiLoading ? <><Loader size={13} className="animate-spin" /> Reviewing...</> : <><Wand2 size={13} /> Suggest Improvements</>}
+            <button type="button" onClick={runAICoach} disabled={aiLoading} className="w-full py-2.5 rounded-xl bg-[#7a82f5] hover:bg-[#666ee8] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2">
+              {aiLoading ? <><Loader size={13} className="animate-spin" /> Reviewing...</> : <><Wand2 size={13} /> {jobDesc.trim() ? "Tailor Wording to Job" : "Suggest Improvements"}</>}
             </button>
             {aiDraft && (
               <div className="space-y-3">
@@ -1519,12 +1565,43 @@ export default function BoscoResumeApp() {
   const [restorePrompt, setRestorePrompt] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [highlightedField, setHighlightedField] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const entitlements = getPlanEntitlements(profile?.plan);
   const activePreset = RESUME_TEMPLATES.find(t => t.id === templateId) || RESUME_TEMPLATES[0];
   const fontStack = FONT_OPTIONS.find(f => f.id === fontId)?.stack || FONT_OPTIONS[0].stack;
   const currentTemplateUnlocked = isTemplateUnlocked(templateId, profile?.plan);
   const aiRemaining = Math.max(0, entitlements.dailyAiCredits - aiUsedToday);
+  const resumeScore = useMemo(() => calculateResumeScore(data), [data]);
+
+  const handleJumpToScoreItem = useCallback((item: ResumeScoreSuggestion) => {
+    setMobilePane("edit");
+    setEditorStep(item.targetStep);
+    setHighlightedField(item.targetField);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setHighlightedField(null), 1800);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`editor-field-${item.targetField}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
+        }
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -1877,7 +1954,6 @@ export default function BoscoResumeApp() {
     notify("Cover letter generated from resume details");
   };
 
-  const checklist = calcChecklist(data);
   const inputCls = dark ? "bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400";
   const displayName = profile?.full_name || session?.user.fullName || session?.user.email?.split("@")[0] || "Account";
 
@@ -2295,8 +2371,17 @@ export default function BoscoResumeApp() {
   // 2. RESUME BUILDER WORKSPACE
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === "editor") {
+    const fieldHighlightCls = (key: string) =>
+      highlightedField === key ? "ring-2 ring-blue-500 border-blue-500" : "";
+
     const editorFormBody = (
       <div className="space-y-4">
+        <ResumeScoreBar
+          result={resumeScore}
+          dark={dark}
+          onSelectSuggestion={handleJumpToScoreItem}
+        />
+
         <div className={`grid grid-cols-4 gap-1 p-1 rounded-xl ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
           {[
             { id: "profile", label: "Profile" },
@@ -2368,21 +2453,29 @@ export default function BoscoResumeApp() {
               </div>
             </div>
             {([["Full Name", "name"], ["Target Title / Role", "role"], ["Email", "email"], ["Phone", "phone"], ["Location", "location"], ["LinkedIn", "linkedin"], ["Website / Portfolio", "website"]] as [string, keyof ResumeData][]).map(([lbl, key]) => (
-              <div key={key}><label className="block text-xs font-bold mb-1">{lbl}</label><input value={data[key]} onChange={e => update(key, e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
+              <div key={key}>
+                <label htmlFor={`editor-field-${key}`} className="block text-xs font-bold mb-1">{lbl}</label>
+                <input
+                  id={`editor-field-${key}`}
+                  value={data[key]}
+                  onChange={e => update(key, e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls(key)}`}
+                />
+              </div>
             ))}
           </div>
         )}
 
         {editorStep === "content" && (
           <div className="space-y-3.5">
-            <RichTextarea label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
-            <RichTextarea label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
-            <RichTextarea label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
-            <RichTextarea label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.education}</label><textarea rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.certifications}</label><textarea rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y ${inputCls}`} /></div>
-            <div><label className="block text-xs font-bold mb-1">{sectionLabels.languages}</label><input value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`} /></div>
+            <RichTextarea inputId="editor-field-summary" highlighted={highlightedField === "summary"} label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
+            <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
+            <RichTextarea inputId="editor-field-projects" highlighted={highlightedField === "projects"} label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
+            <RichTextarea inputId="editor-field-achievements" highlighted={highlightedField === "achievements"} label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
+            <div><label htmlFor="editor-field-skills" className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input id="editor-field-skills" value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("skills")}`} /></div>
+            <div><label htmlFor="editor-field-education" className="block text-xs font-bold mb-1">{sectionLabels.education}</label><textarea id="editor-field-education" rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("education")}`} /></div>
+            <div><label htmlFor="editor-field-certifications" className="block text-xs font-bold mb-1">{sectionLabels.certifications}</label><textarea id="editor-field-certifications" rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("certifications")}`} /></div>
+            <div><label htmlFor="editor-field-languages" className="block text-xs font-bold mb-1">{sectionLabels.languages}</label><input id="editor-field-languages" value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("languages")}`} /></div>
           </div>
         )}
 
@@ -2546,6 +2639,25 @@ export default function BoscoResumeApp() {
             </div>
             <button type="button" onClick={undo} disabled={!past.length} aria-label="Undo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Undo2 size={15} /></button>
             <button type="button" onClick={redo} disabled={!future.length} aria-label="Redo" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><Redo2 size={15} /></button>
+            <span
+              title={`Live Resume Score: ${resumeScore.score}% (${resumeScore.label})`}
+              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                resumeScore.tier === "strong"
+                  ? dark
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : resumeScore.tier === "good"
+                  ? dark
+                    ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                  : dark
+                  ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              }`}
+            >
+              <span className="tabular-nums">{resumeScore.score}%</span>
+              <span className="font-bold opacity-85">· {resumeScore.label}</span>
+            </span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="relative">
@@ -2638,7 +2750,7 @@ export default function BoscoResumeApp() {
         </header>
 
         <div className={`md:hidden grid grid-cols-3 border-b no-print ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-          {[{ id: "edit", label: "Edit" }, { id: "preview", label: "Preview" }, { id: "tools", label: `ATS & AI (${checklist.passed}/${checklist.total})` }].map(t => (
+          {[{ id: "edit", label: `Edit · ${resumeScore.score}%` }, { id: "preview", label: "Preview" }, { id: "tools", label: `Tailor & AI` }].map(t => (
             <button key={t.id} type="button" onClick={() => setMobilePane(t.id as any)} className={`py-2.5 text-xs font-bold border-b-2 ${mobilePane === t.id ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}>{t.label}</button>
           ))}
         </div>
@@ -2660,9 +2772,9 @@ export default function BoscoResumeApp() {
             </div>
           </main>
 
-          <aside className={`${mobilePane === "tools" ? "flex w-full" : "hidden"} md:flex flex-col border-l shrink-0 no-print transition-all ${toolsOpen ? "md:w-[320px]" : "md:w-12"} ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+          <aside className={`${mobilePane === "tools" ? "flex w-full" : "hidden"} md:flex flex-col border-l shrink-0 no-print transition-all ${toolsOpen ? "md:w-[340px]" : "md:w-12"} ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
             <button type="button" onClick={() => setToolsOpen(!toolsOpen)} className={`hidden md:flex items-center justify-between px-3.5 py-3 border-b text-xs font-bold ${dark ? "border-slate-800 bg-slate-800/40" : "border-slate-200 bg-slate-50"}`}>
-              {toolsOpen ? <><span className="flex items-center gap-1.5"><Sparkles size={13} className="text-blue-600" /> ATS &amp; AI Assistant</span><ChevronRight size={15} className="text-slate-400" /></> : <Sparkles size={16} className="text-blue-600 mx-auto" />}
+              {toolsOpen ? <><span className="flex items-center gap-1.5"><Sparkles size={13} className="text-[#7a82f5]" /> ATS &amp; AI Assistant</span><ChevronRight size={15} className="text-slate-400" /></> : <Sparkles size={16} className="text-[#7a82f5] mx-auto" />}
             </button>
             {(toolsOpen || mobilePane === "tools") && (
               <div className="flex-1 overflow-hidden">
@@ -2676,6 +2788,7 @@ export default function BoscoResumeApp() {
                   aiLimit={entitlements.dailyAiCredits}
                   planName={entitlements.name}
                   onConsumeAiCredit={handleConsumeAiCredit}
+                  liveResumeScore={resumeScore.score}
                 />
               </div>
             )}
