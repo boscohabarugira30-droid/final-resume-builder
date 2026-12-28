@@ -3,14 +3,11 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  FileText,
-  ArrowLeft,
   Check,
   Crown,
   Sparkles,
   Shield,
   Loader,
-  CheckCircle,
   AlertCircle,
   Tag,
   CreditCard,
@@ -25,6 +22,7 @@ import {
   type UserProfile,
 } from "@/lib/supabase-rest";
 import { PLAN_CONFIG, type PlanId } from "@/lib/plans";
+import SiteNavbar from "@/components/SiteNavbar";
 
 // Configure your Rwanda Mobile Money details via Vercel Env Vars (or defaults below)
 const MOMO_CODE = process.env.NEXT_PUBLIC_MOMO_PAY_CODE || "Update NEXT_PUBLIC_MOMO_PAY_CODE in Vercel";
@@ -123,6 +121,7 @@ export default function PricingPage() {
   };
 
   const currentPlan = profile?.plan || "free";
+  const displayName = profile?.full_name || session?.user.fullName || session?.user.email?.split("@")[0];
 
   const tiers: {
     id: PlanId;
@@ -135,10 +134,10 @@ export default function PricingPage() {
       id: "free",
       desc: "Everything you need to build a clean, ATS-ready resume and start applying.",
       features: [
-        "4 core ATS-friendly resume templates",
+        "1 Free ATS-friendly template (Pure Minimal ATS) — preview all 10 freely",
         "Up to 2 cloud-synced resumes",
         "3 daily AI Coach credits",
-        "PDF, DOCX, TXT & JSON exports",
+        "PDF, DOCX, TXT & JSON exports on Free template",
         "Cover Letter Studio & Live Job Board",
       ],
     },
@@ -146,9 +145,9 @@ export default function PricingPage() {
       id: "plus",
       badge: "Most Popular",
       highlight: true,
-      desc: "Unlock all 10 templates, deeper AI assistance, and more tailored resume versions.",
+      desc: "Monthly plan unlocking all 10 templates, deeper AI assistance, and more tailored resume versions.",
       features: [
-        "All 10 premium & executive templates",
+        "All 10 premium & executive templates (1 Free + 9 Plus)",
         "Up to 15 cloud-synced resumes",
         "25 daily AI Coach & tailoring credits",
         "Advanced ATS keyword & formatting checks",
@@ -158,7 +157,7 @@ export default function PricingPage() {
     {
       id: "pro",
       badge: "Full Career Suite",
-      desc: "Built for serious job seekers, freelancers, and international applicants.",
+      desc: "Monthly plan built for serious job seekers, freelancers, and international applicants.",
       features: [
         "Everything in Bosco Plus",
         "Up to 50 cloud-synced resumes",
@@ -170,70 +169,56 @@ export default function PricingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <nav className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-black text-base sm:text-lg tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-              <FileText size={16} />
-            </div>
-            <span>
-              Bosco<span className="text-blue-600">Resume</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-xs font-bold text-slate-600 hover:text-blue-600">
-              {session ? "My Account" : "Sign In"}
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-blue-500 text-xs font-bold"
-            >
-              <ArrowLeft size={13} /> Editor
-            </Link>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
+      <SiteNavbar session={session} displayName={displayName} planName={PLAN_CONFIG[currentPlan as PlanId]?.name || "Free"} />
 
       {/* Rwanda Mobile Money Modal */}
       {momoPlan && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 space-y-5">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                  Rwanda Mobile Money
+                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300">
+                  Rwanda Mobile Money · Monthly Plan
                 </span>
                 <h3 className="text-lg font-black mt-1.5">
                   Upgrade to {PLAN_CONFIG[momoPlan].name}
                 </h3>
               </div>
-              <button type="button" onClick={() => setMomoPlan(null)} className="text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={() => setMomoPlan(null)}
+                aria-label="Close Mobile Money modal"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
-              <p className="font-bold text-slate-700">Step 1: Send payment on your phone</p>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Amount:</span>
-                <span className="font-black text-slate-900">
-                  {PLAN_CONFIG[momoPlan].priceRwfMonthly.toLocaleString()} RWF
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 space-y-2 text-xs">
+              <p className="font-bold text-slate-700 dark:text-slate-200">Step 1: Send payment on your phone</p>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Monthly Amount:</span>
+                <span className="font-black text-slate-900 dark:text-white text-right">
+                  {PLAN_CONFIG[momoPlan].priceRwfMonthly.toLocaleString()} RWF / month
                   {promoCode ? ` (Promo ${promoCode} applied on server)` : ""}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">MoMo Code / Number:</span>
-                <span className="font-black text-blue-700 select-all">{MOMO_CODE}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">MoMo Code / Number:</span>
+                <span className="font-black text-blue-700 dark:text-blue-400 select-all">{MOMO_CODE}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Account Name:</span>
-                <span className="font-bold text-slate-900">{MOMO_NAME}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Account Name:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{MOMO_NAME}</span>
               </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700">
+                Activates 30 days of {PLAN_CONFIG[momoPlan].name} access upon SMS verification. No auto-debit.
+              </p>
             </div>
 
             <form onSubmit={handleMomoSubmit} className="space-y-3.5">
-              <p className="text-xs font-bold text-slate-700">Step 2: Enter your confirmation details</p>
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Step 2: Enter your confirmation details</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -241,7 +226,7 @@ export default function PricingPage() {
                   className={`py-2 rounded-xl border text-xs font-bold ${
                     momoProvider === "mtn"
                       ? "bg-amber-400 text-slate-950 border-amber-500"
-                      : "bg-white border-slate-200 text-slate-600"
+                      : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                   }`}
                 >
                   MTN MoMo
@@ -252,7 +237,7 @@ export default function PricingPage() {
                   className={`py-2 rounded-xl border text-xs font-bold ${
                     momoProvider === "airtel"
                       ? "bg-red-600 text-white border-red-600"
-                      : "bg-white border-slate-200 text-slate-600"
+                      : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                   }`}
                 >
                   Airtel Money
@@ -266,7 +251,7 @@ export default function PricingPage() {
                   value={momoPhone}
                   onChange={(e) => setMomoPhone(e.target.value)}
                   placeholder="e.g. 0788 123 456"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 />
               </div>
 
@@ -277,7 +262,7 @@ export default function PricingPage() {
                   value={momoTxId}
                   onChange={(e) => setMomoTxId(e.target.value)}
                   placeholder="e.g. 1234567890"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 />
               </div>
 
@@ -295,23 +280,25 @@ export default function PricingPage() {
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-12 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
-            <Sparkles size={13} /> Simple, Transparent Pricing
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-700/80 text-xs font-bold">
+            <Sparkles size={13} /> Simple, Transparent Monthly Pricing
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
             Upgrade your career toolkit
           </h1>
-          <p className="text-sm sm:text-base text-slate-600">
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
             Pay locally in Rwanda with <strong>MTN Mobile Money</strong> or <strong>Airtel Money</strong>, or internationally with <strong>Visa / Mastercard</strong>.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <div className="inline-flex p-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+            <div className="inline-flex p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xs">
               <button
                 type="button"
                 onClick={() => setCurrency("RWF")}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  currency === "RWF" ? "bg-blue-600 text-white" : "text-slate-600 hover:text-slate-900"
+                  currency === "RWF"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 RWF (Rwanda MoMo)
@@ -320,7 +307,9 @@ export default function PricingPage() {
                 type="button"
                 onClick={() => setCurrency("USD")}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  currency === "USD" ? "bg-blue-600 text-white" : "text-slate-600 hover:text-slate-900"
+                  currency === "USD"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 USD (International Card)
@@ -333,25 +322,25 @@ export default function PricingPage() {
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 placeholder="Promo code (e.g. LAUNCH20)"
-                className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold w-56 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs font-bold w-56 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
           </div>
         </div>
 
         {error && (
-          <div className="max-w-xl mx-auto rounded-2xl bg-red-50 border border-red-200 p-4 text-xs font-semibold text-red-700 flex items-start gap-2">
+          <div className="max-w-xl mx-auto rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-4 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2">
             <AlertCircle size={15} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="max-w-xl mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-bold text-emerald-800 flex items-start gap-2">
-            <Clock size={15} className="shrink-0 mt-0.5 text-emerald-600" />
+          <div className="max-w-xl mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
+            <Clock size={15} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
             <div className="space-y-1">
               <p>{successMsg}</p>
-              <Link href="/login" className="underline text-emerald-900">
+              <Link href="/login" className="underline text-emerald-900 dark:text-emerald-100">
                 Go to My Account →
               </Link>
             </div>
@@ -376,8 +365,8 @@ export default function PricingPage() {
                 key={tier.id}
                 className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between gap-6 ${
                   tier.highlight
-                    ? "bg-slate-900 text-white border-slate-900 shadow-xl ring-2 ring-blue-500/40"
-                    : "bg-white text-slate-900 border-slate-200 shadow-sm"
+                    ? "bg-slate-900 dark:bg-slate-900 text-white border-slate-900 dark:border-blue-500/60 shadow-xl ring-2 ring-blue-500/40"
+                    : "bg-white dark:bg-slate-900/70 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 shadow-sm"
                 }`}
               >
                 <div className="space-y-4">
@@ -389,7 +378,9 @@ export default function PricingPage() {
                     {tier.badge && (
                       <span
                         className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                          tier.highlight ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"
+                          tier.highlight
+                            ? "bg-blue-600 text-white"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
                         }`}
                       >
                         {tier.badge}
@@ -400,22 +391,22 @@ export default function PricingPage() {
                   <div>
                     <p className="text-3xl sm:text-4xl font-black tracking-tight">
                       {priceLabel}
-                      <span className={`text-xs font-semibold ${tier.highlight ? "text-slate-400" : "text-slate-500"}`}>
+                      <span className={`text-xs font-semibold ${tier.highlight ? "text-slate-300" : "text-slate-500 dark:text-slate-400"}`}>
                         {" "}
                         / month
                       </span>
                     </p>
-                    <p className={`text-xs mt-2 leading-relaxed ${tier.highlight ? "text-slate-300" : "text-slate-500"}`}>
+                    <p className={`text-xs mt-2 leading-relaxed ${tier.highlight ? "text-slate-300" : "text-slate-600 dark:text-slate-300"}`}>
                       {tier.desc}
                     </p>
                   </div>
 
-                  <ul className="space-y-2.5 pt-2 border-t border-slate-200/20">
+                  <ul className="space-y-2.5 pt-2 border-t border-slate-200/30 dark:border-slate-700/60">
                     {tier.features.map((f, i) => (
                       <li key={i} className="flex items-start gap-2 text-xs">
                         <Check
                           size={14}
-                          className={`shrink-0 mt-0.5 ${tier.highlight ? "text-blue-400" : "text-emerald-600"}`}
+                          className={`shrink-0 mt-0.5 ${tier.highlight ? "text-blue-400" : "text-emerald-600 dark:text-emerald-400"}`}
                         />
                         <span>{f}</span>
                       </li>
@@ -425,8 +416,8 @@ export default function PricingPage() {
 
                 {tier.id === "free" ? (
                   <Link
-                    href={session ? "/" : "/login"}
-                    className="w-full py-3 rounded-xl border border-slate-300 hover:border-blue-500 text-slate-800 text-xs font-bold text-center"
+                    href={session ? "/?view=editor" : "/login"}
+                    className="w-full py-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-blue-500 text-slate-800 dark:text-slate-100 text-xs font-bold text-center transition-colors"
                   >
                     {isCurrent ? "Current Plan" : "Start Free"}
                   </Link>
@@ -438,7 +429,7 @@ export default function PricingPage() {
                     className={`w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 ${
                       tier.highlight
                         ? "bg-blue-600 hover:bg-blue-500 text-white"
-                        : "bg-slate-900 hover:bg-slate-800 text-white"
+                        : "bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-transparent dark:border-slate-700"
                     }`}
                   >
                     {isCurrent
@@ -455,15 +446,15 @@ export default function PricingPage() {
           })}
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-600">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Smartphone size={15} className="text-amber-600" /> MTN MoMo &amp; Airtel Money (Rwanda)
+            <Smartphone size={15} className="text-amber-600 dark:text-amber-400" /> MTN MoMo &amp; Airtel Money (Rwanda)
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <CreditCard size={15} className="text-blue-600" /> Visa &amp; Mastercard (International)
+            <CreditCard size={15} className="text-blue-600 dark:text-blue-400" /> Visa &amp; Mastercard (International)
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Shield size={15} className="text-emerald-600" /> Every payment is verified before activation
+            <Shield size={15} className="text-emerald-600 dark:text-emerald-400" /> Every payment is verified before activation
           </span>
         </div>
       </main>

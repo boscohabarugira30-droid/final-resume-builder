@@ -65,9 +65,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
   };
 
+  const themeInitScript = `try{if(localStorage.getItem("bosco_theme")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}`;
+
   return (
-    <html lang="en">
-      <body className="bg-[#F8FAFC] text-slate-900 antialiased selection:bg-blue-100">
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-100 dark:selection:bg-blue-900/60">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
