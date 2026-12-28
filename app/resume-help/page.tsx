@@ -3,8 +3,6 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  FileText,
-  ArrowLeft,
   Search,
   BookOpen,
   Clock,
@@ -18,6 +16,7 @@ import {
   Target,
   Lightbulb,
 } from "lucide-react";
+import SiteNavbar from "@/components/SiteNavbar";
 
 type GuideCategory =
   | "All Posts"
@@ -342,43 +341,20 @@ export default function ResumeHelpPage() {
   }, [activeCategory, query]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navbar */}
-      <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 font-black text-base sm:text-lg tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-              <FileText size={16} />
-            </div>
-            <span>
-              Bosco<span className="text-blue-600">Resume</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-blue-600 px-2.5 py-1.5">
-              <ArrowLeft size={14} /> Builder
-            </Link>
-            <Link href="/jobs" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
-              <Briefcase size={13} /> Live Jobs
-            </Link>
-            <Link href="/" className="hidden sm:inline-flex px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
-              Create Resume
-            </Link>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <SiteNavbar />
 
       {/* Hero Header */}
-      <header className="bg-white border-b border-slate-200">
+      <header className="bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 space-y-6">
           <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 border border-blue-200 dark:border-blue-700/80 text-blue-700 dark:text-blue-200 text-xs font-bold">
               <Sparkles size={13} /> Resume Help &amp; Career Guides
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
               Practical Resume Advice &amp; Job-Landing Guides
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               Learn the difference between a resume and a portfolio, master clean spacing and CAR bullet points, and follow a proven system to land interviews.
             </p>
           </div>
@@ -391,7 +367,7 @@ export default function ResumeHelpPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search guides (e.g. Portfolio, Spacing, CAR method)..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -403,7 +379,7 @@ export default function ResumeHelpPage() {
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
                     activeCategory === cat
                       ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
                   }`}
                 >
                   {cat}
@@ -416,7 +392,7 @@ export default function ResumeHelpPage() {
 
       {/* Featured Visual Comparison Banner: Resume vs. Portfolio */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-10">
-        <div className="rounded-3xl bg-slate-900 text-white p-6 sm:p-9 grid lg:grid-cols-12 gap-6 items-center">
+        <div className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 sm:p-9 grid lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
             <span className="text-[11px] font-black uppercase tracking-widest text-blue-400">
               Featured Visual Reference
@@ -477,24 +453,24 @@ export default function ResumeHelpPage() {
             <article
               key={guide.id}
               onClick={() => setSelectedGuide(guide)}
-              className="group cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-blue-500 hover:shadow-lg transition-all p-5 flex flex-col justify-between gap-4"
+              className="group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:shadow-lg transition-all p-5 flex flex-col justify-between gap-4"
             >
               <div className="space-y-3.5">
                 <GuideVisualPreview type={guide.visualType} accent={guide.accent} />
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-blue-600">{guide.category}</span>
-                  <span className="text-slate-400 inline-flex items-center gap-1">
+                  <span className="font-bold text-blue-600 dark:text-blue-400">{guide.category}</span>
+                  <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                     <Clock size={11} /> {guide.readTime}
                   </span>
                 </div>
-                <h3 className="text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
+                <h3 className="text-base font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug">
                   {guide.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
                   {guide.summary}
                 </p>
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-600">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400">
                 <span>Read Guide</span>
                 <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
               </div>
@@ -506,36 +482,37 @@ export default function ResumeHelpPage() {
       {/* Full Article Reader Modal */}
       {selectedGuide && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200">
-            <div className="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-100 px-6 py-4 flex items-center justify-between gap-3">
-              <span className="text-xs font-black uppercase tracking-wider text-blue-600">
+          <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between gap-3">
+              <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
                 {selectedGuide.category} · {selectedGuide.readTime}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedGuide(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+                aria-label="Close guide"
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300"
               >
                 <X size={18} />
               </button>
             </div>
             <div className="p-6 sm:p-8 space-y-6">
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                 {selectedGuide.title}
               </h2>
               <GuideVisualPreview type={selectedGuide.visualType} accent={selectedGuide.accent} />
 
               {selectedGuide.sections.map((sec, idx) => (
                 <div key={idx} className="space-y-2">
-                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                    <Lightbulb size={16} className="text-blue-600 shrink-0" /> {sec.heading}
+                  <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Lightbulb size={16} className="text-blue-600 dark:text-blue-400 shrink-0" /> {sec.heading}
                   </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{sec.body}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{sec.body}</p>
                   {sec.bullets && (
-                    <ul className="space-y-1.5 pt-1 text-sm text-slate-700">
+                    <ul className="space-y-1.5 pt-1 text-sm text-slate-700 dark:text-slate-200">
                       {sec.bullets.map((b, bi) => (
                         <li key={bi} className="flex items-start gap-2">
-                          <CheckCircle size={14} className="text-emerald-600 shrink-0 mt-1" />
+                          <CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-1" />
                           <span>{b}</span>
                         </li>
                       ))}
@@ -547,20 +524,20 @@ export default function ResumeHelpPage() {
               {(selectedGuide.doList || selectedGuide.dontList) && (
                 <div className="grid sm:grid-cols-2 gap-4 pt-2">
                   {selectedGuide.doList && (
-                    <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2">
-                      <p className="text-xs font-black uppercase text-emerald-800">Do This</p>
+                    <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 space-y-2">
+                      <p className="text-xs font-black uppercase text-emerald-800 dark:text-emerald-300">Do This</p>
                       {selectedGuide.doList.map((d, i) => (
-                        <p key={i} className="text-xs text-emerald-900 flex items-start gap-1.5">
+                        <p key={i} className="text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-1.5">
                           <CheckCircle size={13} className="shrink-0 mt-0.5" /> {d}
                         </p>
                       ))}
                     </div>
                   )}
                   {selectedGuide.dontList && (
-                    <div className="rounded-2xl bg-red-50 border border-red-200 p-4 space-y-2">
-                      <p className="text-xs font-black uppercase text-red-800">Avoid This</p>
+                    <div className="rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-4 space-y-2">
+                      <p className="text-xs font-black uppercase text-red-800 dark:text-red-300">Avoid This</p>
                       {selectedGuide.dontList.map((d, i) => (
-                        <p key={i} className="text-xs text-red-900 flex items-start gap-1.5">
+                        <p key={i} className="text-xs text-red-900 dark:text-red-200 flex items-start gap-1.5">
                           <XCircle size={13} className="shrink-0 mt-0.5" /> {d}
                         </p>
                       ))}
@@ -569,9 +546,9 @@ export default function ResumeHelpPage() {
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <Link
-                  href="/"
+                  href="/?view=editor"
                   className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   Apply This in Resume Builder <ChevronRight size={14} />
@@ -579,7 +556,7 @@ export default function ResumeHelpPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedGuide(null)}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                  className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 >
                   Close Guide
                 </button>

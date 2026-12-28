@@ -3,23 +3,18 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
-  FileText,
-  ArrowLeft,
   Search,
-  Briefcase,
   MapPin,
   Clock,
   ExternalLink,
   RefreshCw,
-  BookOpen,
   CheckCircle,
   Sparkles,
   Globe,
   Building2,
-  UserCheck,
   Send,
-  LogIn,
 } from "lucide-react";
+import SiteNavbar from "@/components/SiteNavbar";
 
 interface JobItem {
   id: string;
@@ -110,10 +105,7 @@ export default function LiveJobsPage() {
       if (!res.ok) throw new Error(json.error || "Could not submit registration.");
       setWlStatus({
         ok: true,
-        text:
-          json.savedTo === "supabase"
-            ? "You are on the Job-Landing Waitlist! We will reach out as spots open."
-            : "Registration received! (Connect Supabase in Vercel to store entries in your cloud table.)",
+        text: "You are on the Job-Landing Waitlist! We will reach out as spots open.",
       });
       setWlName("");
       setWlEmail("");
@@ -133,46 +125,20 @@ export default function LiveJobsPage() {
   const encodedQuery = encodeURIComponent(search.trim() || "Data Analyst");
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navbar */}
-      <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 font-black text-base sm:text-lg tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-              <FileText size={16} />
-            </div>
-            <span>
-              Bosco<span className="text-blue-600">Resume</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-blue-600 px-2 py-1.5">
-              <ArrowLeft size={14} /> Builder
-            </Link>
-            <Link href="/resume-help" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
-              <BookOpen size={13} /> Resume Help
-            </Link>
-            <a href="#waitlist" className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-              <UserCheck size={13} /> Join Job Waitlist
-            </a>
-            <Link href="/login" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-              <LogIn size={13} /> Sign In
-            </Link>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <SiteNavbar />
 
       {/* Hero & Search */}
-      <header className="bg-white border-b border-slate-200">
+      <header className="bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-6">
           <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-700/70 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
               <Sparkles size={13} /> Rwanda &amp; Global Auto-Updating Job Feeds
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
               Rwanda &amp; Global Live Job Openings
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               Fresh openings in Rwanda and worldwide remote roles—automatically synced from live feeds. Need personal help landing a role? Register for our Job-Landing Waitlist below.
             </p>
           </div>
@@ -184,7 +150,7 @@ export default function LiveJobsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search role, company, or skill (e.g. Kigali, Analyst, Engineer, Finance)..."
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
             <button
@@ -213,7 +179,7 @@ export default function LiveJobsPage() {
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
                   region === tab.id
                     ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 {tab.label}
@@ -227,29 +193,29 @@ export default function LiveJobsPage() {
         {/* Left: Live Jobs Feed */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-slate-500">
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
               {loading ? "Syncing Rwanda & global feeds..." : `Showing ${jobs.length} active openings`}
               {updatedAt && !loading ? ` · Updated ${new Date(updatedAt).toLocaleTimeString()}` : ""}
             </p>
             <button
               type="button"
               onClick={() => fetchJobs(search, region)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
             >
               <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> Refresh
             </button>
           </div>
 
           {error && (
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 text-sm text-amber-900">
+            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-5 text-sm text-amber-900 dark:text-amber-200">
               {error} Use the Rwanda &amp; Global job board links on the right to continue browsing.
             </div>
           )}
 
           {!loading && !error && jobs.length === 0 && (
-            <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-2">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
               <p className="text-base font-black">No exact matches for &ldquo;{search}&rdquo;</p>
-              <p className="text-xs text-slate-500">Try clearing the search box or switching between Rwanda Jobs and Global Remote.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Try clearing the search box or switching between Rwanda Jobs and Global Remote.</p>
             </div>
           )}
 
@@ -257,15 +223,15 @@ export default function LiveJobsPage() {
             {jobs.map((job) => (
               <div
                 key={job.id}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-blue-500 transition-all p-5 sm:p-6 space-y-3 shadow-xs"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition-all p-5 sm:p-6 space-y-3 shadow-xs"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
                       {job.title}
                     </h2>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1">
-                      <span className="font-bold text-slate-700 inline-flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      <span className="font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1">
                         <Building2 size={12} /> {job.company}
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -280,8 +246,8 @@ export default function LiveJobsPage() {
                     <span
                       className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
                         job.region === "rwanda"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-blue-50 text-blue-700"
+                          ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/70"
+                          : "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/70"
                       }`}
                     >
                       {job.region === "rwanda" ? "Rwanda" : job.source}
@@ -289,16 +255,16 @@ export default function LiveJobsPage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{job.snippet}</p>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{job.snippet}</p>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500 capitalize">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 capitalize">
                     {job.jobType} {job.salary !== "Not listed" && job.salary !== "See posting" ? `· ${job.salary}` : ""}
                   </span>
                   <div className="flex items-center gap-2">
                     <Link
-                      href="/"
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-blue-500 text-xs font-bold text-slate-700"
+                      href="/?view=editor"
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
                     >
                       Tailor Resume
                     </Link>
@@ -320,9 +286,9 @@ export default function LiveJobsPage() {
         {/* Right: Rwanda Portals + Job-Landing Waitlist */}
         <aside className="lg:col-span-4 space-y-6">
           {/* Rwanda & Global Portals */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h3 className="text-sm font-black flex items-center gap-2">
-              <Globe size={16} className="text-blue-600" /> Top Rwanda &amp; Global Portals
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+            <h3 className="text-sm font-black flex items-center gap-2 text-slate-900 dark:text-white">
+              <Globe size={16} className="text-blue-600 dark:text-blue-400" /> Top Rwanda &amp; Global Portals
             </h3>
             <div className="space-y-2">
               {[
@@ -338,7 +304,7 @@ export default function LiveJobsPage() {
                   href={board.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-500 text-xs font-bold text-slate-800 transition-colors"
+                  className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors"
                 >
                   <span>{board.name}</span>
                   <ExternalLink size={13} className="text-slate-400 shrink-0" />
@@ -348,7 +314,7 @@ export default function LiveJobsPage() {
           </div>
 
           {/* Job-Landing Help Waitlist Form */}
-          <section id="waitlist" className="bg-slate-900 text-white rounded-3xl p-6 space-y-4 shadow-lg">
+          <section id="waitlist" className="bg-slate-900 dark:bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 space-y-4 shadow-lg">
             <div className="space-y-1.5">
               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
                 1-on-1 Career Support

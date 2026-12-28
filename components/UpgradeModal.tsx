@@ -97,18 +97,23 @@ export default function UpgradeModal({
 
   return (
     <div className="fixed inset-0 z-[120] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-      <div className="w-full max-w-md bg-white text-slate-900 rounded-3xl border border-slate-200 shadow-2xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-              <Crown size={11} /> Unlock Download · {plusPlan.priceRwfMonthly.toLocaleString()} RWF / ${plusPlan.priceUsdMonthly} USD
+            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60">
+              <Crown size={11} /> Bosco Plus Monthly · {plusPlan.priceRwfMonthly.toLocaleString()} RWF/mo · ${plusPlan.priceUsdMonthly} USD/mo
             </span>
             <h2 className="text-lg font-black mt-1.5">Download &ldquo;{templateName}&rdquo;</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Upgrade to <strong>Bosco Plus</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF or ${plusPlan.priceUsdMonthly} USD/mo) to download all 10 templates in PDF, DOCX &amp; TXT.
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+              Upgrade to the <strong>Bosco Plus monthly plan</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF/month or ${plusPlan.priceUsdMonthly} USD/month) to unlock PDF, DOCX &amp; TXT downloads for all 10 templates, 15 cloud resumes, and 25 daily AI credits.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close upgrade modal"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          >
             <X size={18} />
           </button>
         </div>
@@ -124,10 +129,10 @@ export default function UpgradeModal({
             className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               method === "momo"
                 ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
-                : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
+                : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300"
             }`}
           >
-            <Smartphone size={14} /> MoMo ({plusPlan.priceRwfMonthly.toLocaleString()} RWF)
+            <Smartphone size={14} /> MoMo ({plusPlan.priceRwfMonthly.toLocaleString()} RWF/mo)
           </button>
           <button
             type="button"
@@ -138,24 +143,24 @@ export default function UpgradeModal({
             className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               method === "card"
                 ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
+                : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300"
             }`}
           >
-            <CreditCard size={14} /> Visa / Card (${plusPlan.priceUsdMonthly} USD)
+            <CreditCard size={14} /> Visa / Card (${plusPlan.priceUsdMonthly}/mo)
           </button>
         </div>
 
         {error && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 flex items-start gap-2">
+          <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
             <AlertCircle size={14} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {success ? (
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800 space-y-2">
+          <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 text-xs text-emerald-800 dark:text-emerald-200 space-y-2">
             <p className="font-bold flex items-center gap-1.5">
-              <CheckCircle size={15} className="text-emerald-600" /> Submitted for Verification
+              <CheckCircle size={15} className="text-emerald-600 dark:text-emerald-400" /> Submitted for Verification
             </p>
             <p>{success}</p>
             <button
@@ -167,10 +172,10 @@ export default function UpgradeModal({
             </button>
           </div>
         ) : !session ? (
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 text-center space-y-3">
-            <Lock size={22} className="mx-auto text-blue-600" />
-            <p className="text-xs font-bold text-slate-800">Sign in first to link your payment to your account</p>
-            <p className="text-[11px] text-slate-500">
+          <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-5 text-center space-y-3">
+            <Lock size={22} className="mx-auto text-blue-600 dark:text-blue-400" />
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Sign in first to link your Bosco Plus subscription to your account</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
               Your draft is saved automatically—right after signing in, you will return straight to this payment screen.
             </p>
             <Link
@@ -183,21 +188,24 @@ export default function UpgradeModal({
           </div>
         ) : method === "momo" ? (
           <form onSubmit={handleMomoSubmit} className="space-y-3.5">
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Amount:</span>
-                <span className="font-black">
-                  {plusPlan.priceRwfMonthly.toLocaleString()} RWF (~${plusPlan.priceUsdMonthly} USD)
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 space-y-1.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Monthly Plan:</span>
+                <span className="font-black text-right">
+                  {plusPlan.priceRwfMonthly.toLocaleString()} RWF / month (~${plusPlan.priceUsdMonthly} USD/mo)
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">MoMo Code / Number:</span>
-                <span className="font-black text-blue-700 select-all">{MOMO_CODE}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">MoMo Code / Number:</span>
+                <span className="font-black text-blue-700 dark:text-blue-400 select-all">{MOMO_CODE}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Account Name:</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Account Name:</span>
                 <span className="font-bold">{MOMO_NAME}</span>
               </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700">
+                Includes 30 days of Bosco Plus access (no auto-debit on MoMo — renew monthly whenever you need it).
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -205,7 +213,9 @@ export default function UpgradeModal({
                 type="button"
                 onClick={() => setMomoProvider("mtn")}
                 className={`py-1.5 rounded-xl border text-xs font-bold ${
-                  momoProvider === "mtn" ? "bg-amber-400 text-slate-950 border-amber-500" : "border-slate-200 text-slate-600"
+                  momoProvider === "mtn"
+                    ? "bg-amber-400 text-slate-950 border-amber-500"
+                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                 }`}
               >
                 MTN MoMo
@@ -214,7 +224,9 @@ export default function UpgradeModal({
                 type="button"
                 onClick={() => setMomoProvider("airtel")}
                 className={`py-1.5 rounded-xl border text-xs font-bold ${
-                  momoProvider === "airtel" ? "bg-red-600 text-white border-red-600" : "border-slate-200 text-slate-600"
+                  momoProvider === "airtel"
+                    ? "bg-red-600 text-white border-red-600"
+                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                 }`}
               >
                 Airtel Money
@@ -228,7 +240,7 @@ export default function UpgradeModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 0788 123 456"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
 
@@ -239,7 +251,7 @@ export default function UpgradeModal({
                 value={txId}
                 onChange={(e) => setTxId(e.target.value)}
                 placeholder="e.g. 1234567890"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
 
@@ -253,12 +265,12 @@ export default function UpgradeModal({
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
-              <p className="font-bold text-slate-800 flex items-center gap-1.5">
-                <Shield size={14} className="text-emerald-600" /> Encrypted International Card Checkout
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 space-y-2 text-xs">
+              <p className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <Shield size={14} className="text-emerald-600 dark:text-emerald-400" /> Encrypted International Card Checkout
               </p>
-              <p className="text-slate-600 leading-relaxed">
-                Pay <strong>${plusPlan.priceUsdMonthly} USD/month</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF) securely with Visa, Mastercard, or Apple Pay.
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Subscribe to Bosco Plus for <strong>${plusPlan.priceUsdMonthly} USD/month</strong> ({plusPlan.priceRwfMonthly.toLocaleString()} RWF/month) securely with Visa, Mastercard, or Apple Pay. Cancel anytime.
               </p>
             </div>
             <button
@@ -272,8 +284,8 @@ export default function UpgradeModal({
         )}
 
         <div className="text-center pt-1">
-          <Link href="/pricing" className="text-[11px] font-semibold text-slate-500 hover:text-blue-600 underline">
-            Compare Free, Bosco Plus &amp; Bosco Pro plans
+          <Link href="/pricing" className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 underline">
+            Compare Free, Bosco Plus &amp; Bosco Pro monthly plans
           </Link>
         </div>
       </div>

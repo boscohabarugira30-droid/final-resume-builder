@@ -1,8 +1,14 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
+}
+
+.dark {
+  --background: #020617;
+  --foreground: #f1f5f9;
 }
 
 @theme inline {
@@ -42,6 +48,7 @@ body {
     display: block !important;
     overflow: visible !important;
     height: auto !important;
+    width: auto !important;
     padding: 0 !important;
     margin: 0 !important;
     background: #ffffff !important;
@@ -49,6 +56,9 @@ body {
 
   .print-scale-reset {
     transform: none !important;
+    width: auto !important;
+    min-height: auto !important;
+    height: auto !important;
     box-shadow: none !important;
     margin: 0 !important;
   }
