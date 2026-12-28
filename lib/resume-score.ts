@@ -1,3 +1,10 @@
+import {
+  analyzeJobKeywords,
+  type KeywordMatchAnalysis,
+} from "./keyword-match";
+
+export { analyzeJobKeywords, type KeywordMatchAnalysis };
+
 export interface ResumeScoreInput {
   name?: string;
   role?: string;
@@ -75,14 +82,6 @@ export interface EssentialCheckItem {
   detail: string;
 }
 
-export interface KeywordMatchAnalysis {
-  hasJobDesc: boolean;
-  matchPct: number | null;
-  matched: string[];
-  missing: string[];
-  total: number;
-}
-
 export interface UploadedResumeAnalysis {
   scoreResult: ResumeScoreResult;
   structured: ResumeScoreInput;
@@ -98,20 +97,6 @@ export interface UploadedResumeAnalysis {
     totalChecks: number;
   };
 }
-
-const STOP_WORDS = new Set([
-  "about","above","after","again","against","all","also","and","any","are","because","been","before","being",
-  "below","between","both","but","can","could","did","does","doing","down","during","each","few","for","from",
-  "further","had","has","have","having","her","here","hers","herself","him","himself","his","how","into","its",
-  "itself","just","more","most","must","myself","need","nor","not","now","off","once","only","other","our",
-  "ours","ourselves","out","over","own","per","same","she","should","some","such","than","that","the","their",
-  "theirs","them","themselves","then","there","these","they","this","those","through","too","under","until",
-  "very","was","were","what","when","where","which","while","who","whom","why","will","with","work","working",
-  "would","you","your","yours","yourself","role","team","company","position","experience","years","ability",
-  "strong","skills","including","looking","join","help","make","within","across","using","ideal","candidate",
-  "responsibilities","requirements","qualifications","preferred","required","plus","apply","equal","opportunity",
-  "seeking","based","build","support","drive","ensure","great","good","well","new","use","used","via",
-]);
 
 const ACTION_VERBS = [
   "led", "built", "designed", "managed", "developed", "launched", "created", "improved",
@@ -483,50 +468,6 @@ export function parseResumeTextToStructured(rawText: string): ResumeScoreInput {
     projects: buckets.projects.join("\n").trim(),
     certifications: buckets.certifications.join("\n").trim(),
     languages: buckets.languages.join(", ").trim(),
-  };
-}
-
-// ─── Keyword Overlap Analyzer ────────────────────────────────────────────────
-export function analyzeJobKeywords(resumeText: string, jobDescription: string): KeywordMatchAnalysis {
-  const jd = (jobDescription || "").trim();
-  if (!jd) {
-    return { hasJobDesc: false, matchPct: null, matched: [], missing: [], total: 0 };
-  }
-
-  const lowerResume = (resumeText || "").toLowerCase();
-  const tokens = jd
-    .toLowerCase()
-    .replace(/[^a-z0-9+#.\s-]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w));
-
-  const freq = new Map<string, number>();
-  for (const w of tokens) {
-    freq.set(w, (freq.get(w) || 0) + 1);
-  }
-  for (let i = 0; i < tokens.length - 1; i++) {
-    const bg = `${tokens[i]} ${tokens[i + 1]}`;
-    if (tokens[i] !== tokens[i + 1]) {
-      freq.set(bg, (freq.get(bg) || 0) + 1);
-    }
-  }
-
-  const ranked = Array.from(freq.entries())
-    .filter(([term, count]) => (term.includes(" ") ? count >= 2 : count >= 1))
-    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
-    .map(([term]) => term);
-
-  const keywords = Array.from(new Set(ranked)).slice(0, 14);
-  const matched = keywords.filter((k) => lowerResume.includes(k));
-  const missing = keywords.filter((k) => !lowerResume.includes(k));
-  const matchPct = keywords.length > 0 ? Math.round((matched.length / keywords.length) * 100) : 0;
-
-  return {
-    hasJobDesc: true,
-    matchPct,
-    matched,
-    missing,
-    total: keywords.length,
   };
 }
 
