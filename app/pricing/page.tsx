@@ -182,6 +182,9 @@ export default function PricingPage() {
             </span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link href="/resume-checker" className="text-xs font-bold text-slate-600 hover:text-blue-600">
+              Resume Checker
+            </Link>
             <Link href="/login" className="text-xs font-bold text-slate-600 hover:text-blue-600">
               {session ? "My Account" : "Sign In"}
             </Link>

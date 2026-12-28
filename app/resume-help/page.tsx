@@ -358,6 +358,9 @@ export default function ResumeHelpPage() {
             <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-blue-600 px-2.5 py-1.5">
               <ArrowLeft size={14} /> Builder
             </Link>
+            <Link href="/resume-checker" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
+              Resume Checker
+            </Link>
             <Link href="/jobs" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-blue-500 text-xs font-bold">
               <Briefcase size={13} /> Live Jobs
             </Link>
