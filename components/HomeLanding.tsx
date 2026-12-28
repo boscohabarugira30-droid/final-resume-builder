@@ -403,13 +403,16 @@ export default function HomeLanding({
 
           {/* Center: Clean Single-Row Links */}
           <div
-            className={`hidden lg:flex items-center gap-6 text-[13px] font-semibold ${
+            className={`hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-semibold whitespace-nowrap ${
               dark ? "text-slate-200" : "text-[#1e2532]"
             }`}
           >
             <a href="#templates" className="hover:text-[#1a91f0] transition-colors">
               Templates
             </a>
+            <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
+              Resume Examples
+            </Link>
             <Link href="/resume-checker" className="hover:text-[#1a91f0] transition-colors">
               Resume Checker
             </Link>
@@ -417,7 +420,7 @@ export default function HomeLanding({
               Resume Help
             </Link>
             <Link href="/jobs" className="hover:text-[#1a91f0] transition-colors">
-              Rwanda &amp; Global Jobs
+              Jobs
             </Link>
             <Link href="/pricing" className="hover:text-[#1a91f0] transition-colors">
               Pricing
@@ -456,7 +459,7 @@ export default function HomeLanding({
 
             <Link
               href="/login"
-              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[5px] text-[13px] font-bold transition-colors ${
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[5px] text-[13px] font-bold transition-colors whitespace-nowrap ${
                 sessionSignedIn
                   ? dark
                     ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
@@ -477,7 +480,7 @@ export default function HomeLanding({
             <button
               type="button"
               onClick={() => onOpenEditor()}
-              className="px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors"
+              className="px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap"
             >
               Create my resume
             </button>
@@ -511,6 +514,13 @@ export default function HomeLanding({
             >
               Templates
             </a>
+            <Link
+              href="/resume-examples"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              <Layers size={15} className="text-[#1a91f0]" /> Resume Examples
+            </Link>
             <Link
               href="/resume-checker"
               onClick={() => setMobileMenuOpen(false)}
@@ -709,7 +719,7 @@ export default function HomeLanding({
                           Data Analyst · Kigali, Rwanda
                         </p>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold whitespace-nowrap shrink-0">
                         ATS Ready
                       </span>
                     </div>
@@ -1067,7 +1077,7 @@ export default function HomeLanding({
                               className={`w-5 h-5 rounded-full shrink-0 transition-transform ${
                                 selected
                                   ? "ring-2 ring-offset-2 ring-[#1a91f0] dark:ring-offset-slate-900 scale-110"
-                                  : "hover:scale-110 opacity-85 hover:opacity-100"
+                                  : "ring-1 ring-slate-300 dark:ring-white/30 hover:scale-110 opacity-90 hover:opacity-100"
                               }`}
                               style={{ backgroundColor: swatch }}
                             />
@@ -1264,13 +1274,21 @@ export default function HomeLanding({
               <p className="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
                 Preview how <strong className="text-white">{activeRole?.label}</strong> content flows across clean ATS-friendly templates — then open any layout directly in the full builder.
               </p>
-              <button
-                type="button"
-                onClick={() => onOpenEditor({ roleKey: activeRoleKey })}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-md transition-colors"
-              >
-                Open full builder <ArrowRight size={15} />
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor({ roleKey: activeRoleKey })}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-md transition-colors"
+                >
+                  Open full builder <ArrowRight size={15} />
+                </button>
+                <Link
+                  href="/resume-examples"
+                  className="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-[5px] bg-white/12 hover:bg-white/20 text-white text-sm font-bold transition-colors"
+                >
+                  Browse all examples <ArrowRight size={14} />
+                </Link>
+              </div>
             </div>
 
             {/* Right Column: Horizontally Scrollable White Resume Preview Cards */}
@@ -1403,7 +1421,7 @@ export default function HomeLanding({
               <ul className={`space-y-2.5 text-xs sm:text-sm font-medium ${headingColor}`}>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Verified skills added cleanly: Power BI, Project Management, ETL</span>
+                  <span>Verified skills added cleanly: Power BI, Tableau, Python, ETL</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
@@ -1697,8 +1715,8 @@ export default function HomeLanding({
                   </Link>
                 </li>
                 <li>
-                  <Link href="/resources" className="hover:text-[#1a91f0] transition-colors">
-                    Role Resume Examples
+                  <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
+                    Resume Examples
                   </Link>
                 </li>
                 <li>

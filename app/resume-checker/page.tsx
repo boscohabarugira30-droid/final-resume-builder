@@ -302,9 +302,12 @@ export default function ResumeCheckerPage() {
             </span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
             <Link href="/#templates" className="hover:text-[#7a82f5] transition-colors">
               Templates
+            </Link>
+            <Link href="/resume-examples" className="hover:text-[#7a82f5] transition-colors">
+              Resume Examples
             </Link>
             <Link
               href="/resume-checker"

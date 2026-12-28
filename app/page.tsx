@@ -1702,11 +1702,17 @@ export default function BoscoResumeApp() {
               education: typeof s.education === "string" ? s.education : "",
               skills: typeof s.skills === "string" ? s.skills : "",
               certifications: typeof s.certifications === "string" ? s.certifications : "",
-              achievements: "",
+              achievements: typeof s.achievements === "string" ? s.achievements : "",
               languages: typeof s.languages === "string" ? s.languages : "",
               jobTitle: typeof s.role === "string" && s.role.trim() ? s.role : ROLE_EXAMPLES.analyst.data.jobTitle,
             };
             dispatchHistory({ type: "SET_ALL", data: importedData, recordHistory: false });
+            if (typeof parsedImport.templateId === "string" && RESUME_TEMPLATES.some(t => t.id === parsedImport.templateId)) {
+              setTemplateId(parsedImport.templateId);
+            }
+            if (typeof parsedImport.accentColor === "string" && parsedImport.accentColor.trim()) {
+              setThemeColor(parsedImport.accentColor);
+            }
             setShowPhoto(false);
             setEditorStep("profile");
             notify(`Loaded "${parsedImport.fileName || "uploaded resume"}" into Editor`);
