@@ -9,7 +9,7 @@ import {
   Plus, Trash2, SpellCheck, Wand2, ExternalLink, Bold, Italic, List,
   GripVertical, QrCode, Undo2, Redo2, FileDown, Target, Check,
   Copy, Cloud, ArrowUp,
-  ArrowDown, Eye, Edit3, Crown, Lock
+  ArrowDown, Eye, Edit3, Crown, Lock, Share2
 } from "lucide-react";
 import {
   loadLocalSession,
@@ -34,6 +34,7 @@ import UpgradeModal from "@/components/UpgradeModal";
 import ResumeScoreBar from "@/components/ResumeScoreBar";
 import JobTailorPanel from "@/components/JobTailorPanel";
 import HomeLanding from "@/components/HomeLanding";
+import ShareResumeModal from "@/components/ShareResumeModal";
 import { useThemeMode } from "@/lib/theme";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
@@ -1393,6 +1394,7 @@ export default function BoscoResumeApp() {
   const [cloudSaving, setCloudSaving] = useState(false);
   const [aiUsedToday, setAiUsedToday] = useState(0);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Editor & Cover Letter Mobile Pane state
   const [editorStep, setEditorStep] = useState<"profile" | "content" | "design" | "sections">("profile");
@@ -2270,6 +2272,21 @@ export default function BoscoResumeApp() {
               )}
             </div>
             <button type="button" onClick={() => setView("cover-letter")} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}><FileText size={13} /> <span className="hidden sm:inline">Letter</span></button>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={shareOpen}
+              data-testid="share-link-btn"
+              title="Share online resume link"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                dark
+                  ? "border-[#1a91f0]/50 bg-[#1a91f0]/15 text-[#7ac5ff] hover:bg-[#1a91f0] hover:text-white"
+                  : "border-[#1a91f0]/40 bg-[#1a91f0]/10 text-[#117dd3] hover:bg-[#1a91f0] hover:text-white"
+              }`}
+            >
+              <Share2 size={13} /> <span className="hidden sm:inline">Share Link</span>
+            </button>
             <button type="button" onClick={() => handleDownload("docx")} className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${dark ? "border-slate-700" : "border-slate-200"}`}>
               {!currentTemplateUnlocked && <Lock size={11} className="text-amber-500" />} DOCX
             </button>
@@ -2328,6 +2345,24 @@ export default function BoscoResumeApp() {
             )}
           </aside>
         </div>
+
+        <ShareResumeModal
+          open={shareOpen}
+          dark={dark}
+          onClose={() => setShareOpen(false)}
+          onNotify={notify}
+          data={data}
+          templateId={templateId}
+          themeColor={themeColor}
+          fontId={fontId}
+          densityId={densityId}
+          pageSizeId={pageSizeId}
+          sectionOrder={sectionOrder}
+          sectionLabels={sectionLabels}
+          customSections={customSections}
+          showPhoto={showPhoto}
+          photo={photo}
+        />
       </div>
     );
   }
