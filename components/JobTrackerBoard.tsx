@@ -87,7 +87,7 @@ export default function JobTrackerBoard({
 
   const headingColor = dark ? "text-white" : "text-[#1e2532]";
   const bodyColor = dark ? "text-slate-300" : "text-[#515c70]";
-  const mutedColor = dark ? "text-slate-400" : "text-slate-500";
+  const mutedColor = dark ? "text-slate-300" : "text-slate-500";
   const panelSurface = dark
     ? "bg-slate-900 border-slate-800"
     : "bg-white border-slate-200/90";
@@ -95,7 +95,7 @@ export default function JobTrackerBoard({
     ? "bg-slate-900/75 border-slate-800"
     : "bg-[#eff2f9]/80 border-[#dce5f4]";
   const inputCls = dark
-    ? "bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-[#1a91f0]"
+    ? "bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-400 focus:border-[#1a91f0]"
     : "bg-white border-slate-200 text-[#1e2532] placeholder:text-slate-400 focus:border-[#1a91f0]";
 
   return (
@@ -168,7 +168,7 @@ export default function JobTrackerBoard({
         {/* Local Storage Notice */}
         <div
           className={`flex flex-wrap items-center justify-between gap-2 pt-3 border-t text-[11px] font-medium ${
-            dark ? "border-slate-800 text-slate-400" : "border-slate-100 text-[#515c70]"
+            dark ? "border-slate-800 text-slate-300" : "border-slate-100 text-[#515c70]"
           }`}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -268,10 +268,10 @@ export default function JobTrackerBoard({
                 {/* Column Cards */}
                 {colItems.length === 0 ? (
                   <div
-                    className={`rounded-xl border border-dashed p-4 text-center text-[11px] leading-relaxed ${
+                    className={`rounded-xl border border-dashed p-4 text-center text-xs leading-relaxed ${
                       dark
-                        ? "border-slate-700/80 text-slate-500"
-                        : "border-slate-300/80 text-slate-500"
+                        ? "border-slate-700 bg-slate-950/40 text-slate-300"
+                        : "border-slate-300/80 bg-white/60 text-slate-600"
                     }`}
                   >
                     {col.emptyHint}
@@ -303,10 +303,10 @@ export default function JobTrackerBoard({
                             onClick={() => onDelete(job.id)}
                             aria-label={`Remove ${job.title} from tracker`}
                             title="Delete from tracker"
-                            className={`p-1 rounded-lg transition-colors shrink-0 ${
+                            className={`p-1.5 rounded-lg transition-colors shrink-0 ${
                               dark
-                                ? "text-slate-500 hover:text-rose-400 hover:bg-rose-950/40"
-                                : "text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                ? "text-slate-300 hover:text-rose-400 hover:bg-rose-950/60"
+                                : "text-slate-500 hover:text-rose-600 hover:bg-rose-50"
                             }`}
                           >
                             <Trash2 size={14} />

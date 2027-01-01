@@ -14,7 +14,6 @@ import {
   FileCheck2,
   FileText,
   Globe,
-  Heart,
   Kanban,
   Layers,
   LogIn,
@@ -29,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import JobTrackerBoard from "@/components/JobTrackerBoard";
+import DarkSiteFooter from "@/components/DarkSiteFooter";
 import {
   createSampleTrackedJobs,
   getServerTrackerSnapshot,
@@ -85,15 +85,39 @@ function getServerThemeSnapshot(): boolean {
   return false;
 }
 
+function subscribeUrlTab(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getUrlTabSnapshot(): "browse" | "tracker" {
+  if (typeof window === "undefined") return "browse";
+  try {
+    return new URLSearchParams(window.location.search).get("tab") === "tracker"
+      ? "tracker"
+      : "browse";
+  } catch {
+    return "browse";
+  }
+}
+
+function getServerTabSnapshot(): "browse" | "tracker" {
+  return "browse";
+}
+
 export default function LiveJobsPage() {
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const urlTab = useSyncExternalStore(subscribeUrlTab, getUrlTabSnapshot, getServerTabSnapshot);
   const trackedJobs = useSyncExternalStore(
     subscribeTracker,
     getTrackerSnapshot,
     getServerTrackerSnapshot
   );
 
-  const [activeTab, setActiveTab] = useState<"browse" | "tracker">("browse");
+  const [tabOverride, setTabOverride] = useState<"browse" | "tracker" | null>(null);
+  const activeTab = tabOverride ?? urlTab;
+  const setActiveTab = (next: "browse" | "tracker") => setTabOverride(next);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -799,13 +823,17 @@ export default function LiveJobsPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleWaitlistSubmit} className="space-y-3 text-slate-900">
+              <form onSubmit={handleWaitlistSubmit} className="space-y-3">
                 <input
                   required
                   value={wlName}
                   onChange={(e) => setWlName(e.target.value)}
                   placeholder="Full Name *"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                      : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                  }`}
                 />
                 <input
                   type="email"
@@ -813,20 +841,32 @@ export default function LiveJobsPage() {
                   value={wlEmail}
                   onChange={(e) => setWlEmail(e.target.value)}
                   placeholder="Email Address *"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                      : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                  }`}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     value={wlPhone}
                     onChange={(e) => setWlPhone(e.target.value)}
                     placeholder="WhatsApp / Phone"
-                    className="w-full px-3 py-2.5 rounded-xl bg-white text-xs focus:outline-none"
+                    className={`w-full px-3 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                      dark
+                        ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                        : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                    }`}
                   />
                   <input
                     value={wlLocation}
                     onChange={(e) => setWlLocation(e.target.value)}
                     placeholder="City / Country"
-                    className="w-full px-3 py-2.5 rounded-xl bg-white text-xs focus:outline-none"
+                    className={`w-full px-3 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                      dark
+                        ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                        : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                    }`}
                   />
                 </div>
                 <input
@@ -834,12 +874,20 @@ export default function LiveJobsPage() {
                   value={wlRole}
                   onChange={(e) => setWlRole(e.target.value)}
                   placeholder="Target Job Role (e.g. Data Analyst, Finance) *"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                      : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                  }`}
                 />
                 <select
                   value={wlLevel}
                   onChange={(e) => setWlLevel(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white text-xs font-semibold focus:outline-none"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100"
+                      : "bg-white border-slate-200 text-slate-900"
+                  }`}
                 >
                   <option>Student / Internship</option>
                   <option>Entry-Level / Graduate</option>
@@ -849,7 +897,11 @@ export default function LiveJobsPage() {
                 <select
                   value={wlHelp}
                   onChange={(e) => setWlHelp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white text-xs font-semibold focus:outline-none"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100"
+                      : "bg-white border-slate-200 text-slate-900"
+                  }`}
                 >
                   <option>Full Job-Landing Support (Resume + Alerts + Prep)</option>
                   <option>Resume &amp; Cover Letter Review</option>
@@ -861,7 +913,11 @@ export default function LiveJobsPage() {
                   value={wlNotes}
                   onChange={(e) => setWlNotes(e.target.value)}
                   placeholder="Anything else we should know? (Optional)"
-                  className="w-full p-3 rounded-xl bg-white text-xs resize-none focus:outline-none"
+                  className={`w-full p-3 rounded-xl border text-xs resize-none focus:outline-none focus:ring-2 focus:ring-[#1a91f0] ${
+                    dark
+                      ? "bg-slate-800/95 border-slate-700 text-slate-100 placeholder:text-slate-400"
+                      : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                  }`}
                 />
                 <button
                   type="submit"
@@ -889,35 +945,10 @@ export default function LiveJobsPage() {
         </main>
       )}
 
-      {/* Dark Footer */}
-      <footer className="bg-[#0f141e] text-slate-300 py-10 px-4 sm:px-8 border-t border-slate-800 mt-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/" className="font-extrabold text-white">
-              Bosco<span className="text-[#1a91f0]">Resume</span>
-            </Link>
-            <Link href="/resume-examples" className="hover:text-[#1a91f0] font-semibold">
-              Resume Examples
-            </Link>
-            <Link href="/resume-checker" className="hover:text-[#1a91f0] font-semibold">
-              Resume Checker
-            </Link>
-            <Link href="/jobs" className="text-[#1a91f0] font-semibold">
-              Jobs &amp; Tracker
-            </Link>
-            <Link href="/resume-help" className="hover:text-[#1a91f0] font-semibold">
-              Resume Help
-            </Link>
-            <Link href="/pricing" className="hover:text-[#1a91f0] font-semibold">
-              Pricing
-            </Link>
-          </div>
-          <span className="inline-flex items-center gap-1 text-slate-400">
-            Built with <Heart size={12} className="text-rose-500 fill-rose-500" /> by{" "}
-            <strong className="text-white">Bosco Habarugira</strong>
-          </span>
-        </div>
-      </footer>
+      {/* Shared Dark 5-Column Footer (#0f141e) */}
+      <div className="mt-8">
+        <DarkSiteFooter />
+      </div>
     </div>
   );
 }

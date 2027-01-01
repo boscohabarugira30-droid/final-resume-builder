@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookOpen,
   Briefcase,
   Check,
   CheckCircle2,
@@ -17,14 +18,14 @@ import {
   FileDown,
   FileText,
   Globe,
-  Heart,
+  Kanban,
   Layers,
   LogIn,
   LogOut,
-  Mail,
   MapPin,
   Menu,
   Moon,
+  Play,
   Send,
   ShieldCheck,
   Sparkles,
@@ -34,6 +35,8 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import WalkthroughModal from "@/components/WalkthroughModal";
+import DarkSiteFooter from "@/components/DarkSiteFooter";
 
 export type HomeTemplateCategory =
   | "modern"
@@ -220,6 +223,7 @@ export default function HomeLanding({
   const [activeRoleKey, setActiveRoleKey] = useState<string>(roleOptions[0]?.key || "analyst");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [liveJobs, setLiveJobs] = useState<LiveJobPreview[]>(FALLBACK_JOBS);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactEmailInput, setContactEmailInput] = useState("");
@@ -680,21 +684,39 @@ export default function HomeLanding({
                 </Link>
               </div>
 
-              {/* Compact green-checkmark fact line */}
-              <div
-                className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px] font-semibold pt-1 ${bodyColor}`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                  10 ATS-friendly layouts
-                </span>
-                <span aria-hidden="true" className="opacity-40">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                  Free 16-point checker
-                </span>
+              {/* Compact green-checkmark fact line + 30-sec walkthrough trigger */}
+              <div className="space-y-3 pt-1">
+                <div
+                  className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px] font-semibold ${bodyColor}`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
+                    10 ATS-friendly layouts
+                  </span>
+                  <span aria-hidden="true" className="opacity-40">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
+                    Free 16-point checker
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setWalkthroughOpen(true)}
+                  className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-bold transition-all ${
+                    dark
+                      ? "bg-slate-900/90 border-slate-700 text-slate-200 hover:border-[#1a91f0] hover:text-white"
+                      : "bg-white border-slate-200/90 text-[#1e2532] hover:border-[#1a91f0] hover:text-[#1a91f0] shadow-2xs"
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#1a91f0] group-hover:bg-[#117dd3] text-white flex items-center justify-center transition-transform group-hover:scale-105 shrink-0">
+                    <Play size={11} className="fill-white ml-0.5" />
+                  </span>
+                  <span>Watch 30-sec walkthrough</span>
+                  <span className={`text-[10px] font-semibold ${bodyColor}`}>· 4 steps</span>
+                </button>
               </div>
             </div>
 
@@ -1552,6 +1574,353 @@ export default function HomeLanding({
         </div>
       </section>
 
+      {/* 9B. JOB TRACKER SHOWCASE BAND (Saved -> Applied -> Interview -> Offer) */}
+      <section className="py-14 sm:py-20 px-4 sm:px-8">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Copy & CTA */}
+          <div className="lg:col-span-5 space-y-5">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
+                dark
+                  ? "bg-[#1a91f0]/15 border-[#1a91f0]/35 text-[#7ac5ff]"
+                  : "bg-[#eff2f9] border-[#dce5f4] text-[#117dd3]"
+              }`}
+            >
+              <Kanban size={13} /> Personal Job Tracker
+            </span>
+
+            <h2
+              className={`text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight ${headingColor}`}
+            >
+              Track every application{" "}
+              <span className="text-[#1a91f0]">in one board</span>
+            </h2>
+
+            <p className={`text-sm sm:text-base leading-relaxed ${bodyColor}`}>
+              Save live Rwanda &amp; global openings or add roles from LinkedIn, Job in Rwanda, and ReliefWeb. Keep notes, follow-ups, and stages organized from Saved to Offer — stored right in your browser with no login required.
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Saved", dot: "bg-slate-400" },
+                { label: "Applied", dot: "bg-[#1a91f0]" },
+                { label: "Interview", dot: "bg-amber-500" },
+                { label: "Offer", dot: "bg-emerald-500" },
+              ].map((stage) => (
+                <span
+                  key={stage.label}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${
+                    dark
+                      ? "bg-slate-900 border-slate-700 text-slate-200"
+                      : "bg-[#eff2f9] border-slate-200/80 text-[#1e2532]"
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${stage.dot}`} />
+                  {stage.label}
+                </span>
+              ))}
+            </div>
+
+            <div className="pt-1">
+              <Link
+                href="/jobs?tab=tracker"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-xs transition-colors"
+              >
+                Open My Tracker <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Non-Intrusive 4-Column Kanban Visual Preview */}
+          <div className="lg:col-span-7">
+            <div
+              className={`rounded-3xl border p-4 sm:p-6 space-y-4 ${bandAltBg}`}
+            >
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className={`text-xs font-extrabold flex items-center gap-1.5 ${headingColor}`}>
+                  <Kanban size={14} className="text-[#1a91f0]" /> Application Pipeline Preview
+                </span>
+                <span className={`text-[11px] font-semibold ${bodyColor}`}>
+                  Saved in browser · 4 stages
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  {
+                    col: "Saved",
+                    top: "border-t-slate-400",
+                    dot: "bg-slate-400",
+                    role: "Data Analyst",
+                    company: "CleanGrid Africa",
+                    tag: "Kigali",
+                  },
+                  {
+                    col: "Applied",
+                    top: "border-t-[#1a91f0]",
+                    dot: "bg-[#1a91f0]",
+                    role: "M&E Officer",
+                    company: "ReliefWeb Partner",
+                    tag: "Rwanda",
+                  },
+                  {
+                    col: "Interview",
+                    top: "border-t-amber-500",
+                    dot: "bg-amber-500",
+                    role: "Full-Stack Dev",
+                    company: "Remote SaaS",
+                    tag: "Thu · 2 PM",
+                  },
+                  {
+                    col: "Offer",
+                    top: "border-t-emerald-500",
+                    dot: "bg-emerald-500",
+                    role: "Ops Coordinator",
+                    company: "Kigali Hub",
+                    tag: "Ready",
+                  },
+                ].map((stage) => (
+                  <div
+                    key={stage.col}
+                    className={`rounded-xl border border-t-4 p-3 space-y-2.5 shadow-2xs ${cardSurface} ${stage.top}`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={`inline-flex items-center gap-1 text-[11px] font-extrabold ${headingColor}`}>
+                        <span className={`w-2 h-2 rounded-full ${stage.dot}`} />
+                        {stage.col}
+                      </span>
+                      <span className={`text-[10px] font-bold ${bodyColor}`}>1</span>
+                    </div>
+                    <div
+                      className={`rounded-lg p-2.5 border space-y-1 ${
+                        dark
+                          ? "bg-slate-950/70 border-slate-800"
+                          : "bg-[#f8fafd] border-slate-200/80"
+                      }`}
+                    >
+                      <p className={`text-xs font-extrabold leading-snug ${headingColor}`}>
+                        {stage.role}
+                      </p>
+                      <p className={`text-[10px] font-medium truncate ${bodyColor}`}>
+                        {stage.company}
+                      </p>
+                      <span
+                        className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                          dark
+                            ? "bg-slate-800 text-slate-300"
+                            : "bg-[#eff2f9] text-[#515c70]"
+                        }`}
+                      >
+                        {stage.tag}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 9C. "NEED SOME EXPERT ADVICE?" ASYMMETRIC BENTO GRID */}
+      <section className="px-4 sm:px-8 py-6">
+        <div
+          className={`max-w-7xl mx-auto rounded-3xl border p-6 sm:p-10 space-y-8 ${bandAltBg}`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <h2
+                className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
+              >
+                Need some{" "}
+                <span className="text-[#1a91f0]">expert advice?</span>
+              </h2>
+              <p className={`text-sm sm:text-base ${bodyColor}`}>
+                Practical, no-fluff guides on writing sharper CAR bullets, ATS layout spacing, portfolios, and landing interviews faster.
+              </p>
+            </div>
+            <Link
+              href="/resume-help"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1a91f0] hover:text-[#117dd3] shrink-0"
+            >
+              View all career guides <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {/* 4-Card Asymmetric Bento Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            {/* Bento Card 1 (Wide 7 cols): CAR Bullet Method */}
+            <Link
+              href="/resume-help"
+              className={`group md:col-span-7 rounded-2xl border p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-lg hover:border-[#1a91f0] transition-all ${cardSurface}`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      dark
+                        ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                    }`}
+                  >
+                    Build Your Resume
+                  </span>
+                  <span className={`text-[11px] font-semibold inline-flex items-center gap-1 ${bodyColor}`}>
+                    <Clock size={11} /> 5 min read
+                  </span>
+                </div>
+                <h3
+                  className={`text-lg sm:text-xl font-extrabold leading-snug group-hover:text-[#1a91f0] transition-colors ${headingColor}`}
+                >
+                  The CAR Method for Resume Bullets: Challenge, Action, Result
+                </h3>
+                <p className={`text-xs sm:text-sm leading-relaxed ${bodyColor}`}>
+                  Turn passive job-description duties into sharp, high-impact bullet points without inventing fake numbers.
+                </p>
+                <div
+                  className={`rounded-xl border p-3 text-xs space-y-1 ${
+                    dark
+                      ? "bg-slate-950/70 border-slate-800 text-slate-300"
+                      : "bg-[#eff2f9]/70 border-slate-200/80 text-[#1e2532]"
+                  }`}
+                >
+                  <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    CAR Formula Example
+                  </p>
+                  <p className="font-medium leading-snug">
+                    &ldquo;Audited a 4,000-row directory, built validation rules in Google Sheets, and removed duplicates to improve campaign delivery.&rdquo;
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a91f0]">
+                Read guide <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+
+            {/* Bento Card 2 (Compact 5 cols): Resume vs Portfolio */}
+            <Link
+              href="/resume-help"
+              className={`group md:col-span-5 rounded-2xl border p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-lg hover:border-[#1a91f0] transition-all ${cardSurface}`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      dark
+                        ? "bg-[#1a91f0]/15 border-[#1a91f0]/35 text-[#7ac5ff]"
+                        : "bg-[#1a91f0]/10 border-[#1a91f0]/25 text-[#117dd3]"
+                    }`}
+                  >
+                    Resume vs Portfolio
+                  </span>
+                  <span className={`text-[11px] font-semibold inline-flex items-center gap-1 ${bodyColor}`}>
+                    <Clock size={11} /> 6 min read
+                  </span>
+                </div>
+                <h3
+                  className={`text-lg font-extrabold leading-snug group-hover:text-[#1a91f0] transition-colors ${headingColor}`}
+                >
+                  Resume vs. Portfolio: The Exact Difference and How to Link Both
+                </h3>
+                <p className={`text-xs sm:text-sm leading-relaxed ${bodyColor}`}>
+                  Know when employers want a crisp 1-page resume, when they expect a live portfolio, and how to connect both cleanly with links and QR codes.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a91f0]">
+                Read guide <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+
+            {/* Bento Card 3 (Compact 5 cols): Spacing & Layout */}
+            <Link
+              href="/resume-help"
+              className={`group md:col-span-5 rounded-2xl border p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-lg hover:border-[#1a91f0] transition-all ${cardSurface}`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      dark
+                        ? "bg-indigo-500/20 border-indigo-400/35 text-indigo-200"
+                        : "bg-[#282b8f]/10 border-[#282b8f]/20 text-[#282b8f]"
+                    }`}
+                  >
+                    Spacing &amp; ATS Layout
+                  </span>
+                  <span className={`text-[11px] font-semibold inline-flex items-center gap-1 ${bodyColor}`}>
+                    <Clock size={11} /> 4 min read
+                  </span>
+                </div>
+                <h3
+                  className={`text-lg font-extrabold leading-snug group-hover:text-[#1a91f0] transition-colors ${headingColor}`}
+                >
+                  Resume Spacing: Margins, Line Height, and White Space Guide
+                </h3>
+                <p className={`text-xs sm:text-sm leading-relaxed ${bodyColor}`}>
+                  Recruiters skim resumes in seconds. Learn exact font sizes, margins, and section spacing rules for screen and print.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a91f0]">
+                Read guide <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+
+            {/* Bento Card 4 (Wide 7 cols): 5-Step Modern Application System */}
+            <Link
+              href="/resume-help"
+              className={`group md:col-span-7 rounded-2xl border p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-lg hover:border-[#1a91f0] transition-all ${cardSurface}`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      dark
+                        ? "bg-amber-500/20 border-amber-500/35 text-amber-300"
+                        : "bg-amber-50 border-amber-200 text-amber-800"
+                    }`}
+                  >
+                    Land the Job
+                  </span>
+                  <span className={`text-[11px] font-semibold inline-flex items-center gap-1 ${bodyColor}`}>
+                    <Clock size={11} /> 7 min read
+                  </span>
+                </div>
+                <h3
+                  className={`text-lg sm:text-xl font-extrabold leading-snug group-hover:text-[#1a91f0] transition-colors ${headingColor}`}
+                >
+                  How to Land a Job Faster: A 5-Step Modern Application System
+                </h3>
+                <p className={`text-xs sm:text-sm leading-relaxed ${bodyColor}`}>
+                  Sending 100 identical resumes rarely works. Focus on 2–3 clear target roles, tailor your top third to each job description, apply early, and log every follow-up.
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    "1. Pick Target Roles",
+                    "2. Tailor Top Third",
+                    "3. Apply Early",
+                    "4. Track Follow-ups",
+                  ].map((stepPill) => (
+                    <span
+                      key={stepPill}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        dark
+                          ? "bg-slate-800 text-slate-200"
+                          : "bg-[#eff2f9] text-[#1e2532]"
+                      }`}
+                    >
+                      <BookOpen size={10} className="text-[#1a91f0]" /> {stepPill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a91f0]">
+                Read guide <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* 10. FAQ ACCORDION ("Frequently Asked Questions") */}
       <section id="faq" className="py-16 sm:py-22 px-4 sm:px-8">
         <div className="max-w-3xl mx-auto">
@@ -1638,165 +2007,25 @@ export default function HomeLanding({
         </div>
       </section>
 
-      {/* 11B. DARK 5-COLUMN FOOTER (#0f141e) */}
-      <footer id="contact" className="bg-[#0f141e] text-slate-300 pt-14 pb-10 px-4 sm:px-8 border-t border-slate-800/80">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8">
-            {/* Col 1: Brand */}
-            <div className="col-span-2 sm:col-span-3 lg:col-span-1 space-y-3">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 font-extrabold text-base tracking-tight text-white"
-              >
-                <span className="w-7 h-7 rounded-[5px] bg-[#1a91f0] text-white flex items-center justify-center">
-                  <FileText size={14} />
-                </span>
-                <span>
-                  {brandPrefix}
-                  <span className="text-[#1a91f0]">{brandHighlight}</span>
-                </span>
-              </Link>
-              <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
-                Honest AI resume builder, 16-point ATS checker, and live Rwanda &amp; global job hub built to help candidates stand out.
-              </p>
-            </div>
+      {/* 11B. SHARED DARK 5-COLUMN FOOTER (#0f141e) */}
+      <DarkSiteFooter
+        brandPrefix={brandPrefix}
+        brandHighlight={brandHighlight}
+        brandName={brandName}
+        contactEmail={contactEmail}
+        linkedinUrl={linkedinUrl}
+        onOpenEditor={() => onOpenEditor()}
+        onOpenCoverLetter={onOpenCoverLetter}
+        onOpenContact={() => setContactOpen(true)}
+      />
 
-            {/* Col 2: RESUME */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                RESUME
-              </p>
-              <ul className="space-y-2 text-xs font-semibold">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditor()}
-                    className="hover:text-[#1a91f0] transition-colors"
-                  >
-                    Resume Builder
-                  </button>
-                </li>
-                <li>
-                  <a href="#templates" className="hover:text-[#1a91f0] transition-colors">
-                    ATS Templates
-                  </a>
-                </li>
-                <li>
-                  <Link href="/resume-checker" className="hover:text-[#1a91f0] transition-colors">
-                    AI Resume Checker
-                  </Link>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenCoverLetter}
-                    className="hover:text-[#1a91f0] transition-colors"
-                  >
-                    Cover Letter Studio
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Col 3: JOB SEEKERS & RESOURCES */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                JOB SEEKERS &amp; RESOURCES
-              </p>
-              <ul className="space-y-2 text-xs font-semibold">
-                <li>
-                  <Link href="/jobs" className="hover:text-[#1a91f0] transition-colors">
-                    Rwanda &amp; Global Jobs
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/resume-help" className="hover:text-[#1a91f0] transition-colors">
-                    Resume Help &amp; Guides
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
-                    Resume Examples
-                  </Link>
-                </li>
-                <li>
-                  <a href="#faq" className="hover:text-[#1a91f0] transition-colors">
-                    Frequently Asked Questions
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Col 4: PLANS */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                PLANS
-              </p>
-              <ul className="space-y-2 text-xs font-semibold">
-                <li>
-                  <Link href="/pricing" className="hover:text-[#1a91f0] transition-colors">
-                    Pricing (Free &amp; Plus)
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/pricing" className="hover:text-[#1a91f0] transition-colors">
-                    MTN MoMo &amp; Card
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/login" className="hover:text-[#1a91f0] transition-colors">
-                    Free Cloud Account
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Col 5: SUPPORT */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                SUPPORT
-              </p>
-              <ul className="space-y-2 text-xs font-semibold">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setContactOpen(true)}
-                    className="hover:text-[#1a91f0] transition-colors"
-                  >
-                    Contact Us
-                  </button>
-                </li>
-                <li>
-                  <a
-                    href={`mailto:${contactEmail}`}
-                    className="inline-flex items-center gap-1.5 hover:text-[#1a91f0] transition-colors break-all"
-                  >
-                    <Mail size={12} className="shrink-0" /> {contactEmail}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#1a91f0] transition-colors"
-                  >
-                    LinkedIn
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-            <span>© {new Date().getFullYear()} {brandName}. All rights reserved.</span>
-            <span className="inline-flex items-center gap-1">
-              Built with <Heart size={12} className="text-rose-500 fill-rose-500" /> by{" "}
-              <strong className="text-white">Bosco Habarugira</strong>
-            </span>
-          </div>
-        </div>
-      </footer>
+      {/* Interactive 30-Second Product Walkthrough Modal */}
+      <WalkthroughModal
+        open={walkthroughOpen}
+        dark={dark}
+        onClose={() => setWalkthroughOpen(false)}
+        onOpenEditor={() => onOpenEditor()}
+      />
 
       {/* Contact Modal (triggered from Navbar & Footer Contact links) */}
       {contactOpen && (
