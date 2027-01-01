@@ -377,7 +377,7 @@ export default function ShareResumeModal({
                 }`}
               >
                 {copied ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copied ? "✓ Copied!" : "Copy Link"}</span>
+                <span>{copied ? "Copied!" : "Copy Link"}</span>
               </button>
             </div>
           </div>
