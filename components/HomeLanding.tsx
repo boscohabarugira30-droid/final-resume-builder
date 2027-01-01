@@ -37,6 +37,8 @@ import {
 } from "lucide-react";
 import WalkthroughModal from "@/components/WalkthroughModal";
 import DarkSiteFooter from "@/components/DarkSiteFooter";
+import LanguageToggle from "@/components/LanguageToggle";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type HomeTemplateCategory =
   | "modern"
@@ -216,6 +218,7 @@ export default function HomeLanding({
   onOpenCoverLetter,
   onNotify,
 }: HomeLandingProps) {
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<"all" | HomeTemplateCategory>("all");
   const [activeCardIdx, setActiveCardIdx] = useState(1);
@@ -405,57 +408,48 @@ export default function HomeLanding({
             </span>
           </Link>
 
-          {/* Center: Clean Single-Row Links */}
+          {/* Center: Clean Single-Row Links (consistent across all pages) */}
           <div
-            className={`hidden lg:flex items-center gap-3 xl:gap-4 text-[12.5px] xl:text-[13px] font-semibold whitespace-nowrap ${
+            className={`hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13px] font-semibold whitespace-nowrap ${
               dark ? "text-slate-200" : "text-[#1e2532]"
             }`}
           >
             <a href="#templates" className="hover:text-[#1a91f0] transition-colors">
-              Templates
+              {t.nav.templates}
             </a>
             <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
-              Examples
+              {t.nav.examples}
             </Link>
             <Link href="/resume-checker" className="hover:text-[#1a91f0] transition-colors">
-              Resume Checker
+              {t.nav.resumeChecker}
             </Link>
             <Link href="/interview-prep" className="hover:text-[#1a91f0] transition-colors">
-              Interview Prep
+              {t.nav.interviewPrep}
             </Link>
             <Link href="/resume-help" className="hover:text-[#1a91f0] transition-colors">
-              Resume Help
+              {t.nav.resumeHelp}
             </Link>
             <Link href="/jobs" className="hover:text-[#1a91f0] transition-colors">
-              Jobs
+              {t.nav.jobs}
             </Link>
             <Link href="/pricing" className="hover:text-[#1a91f0] transition-colors">
-              Pricing
+              {t.nav.pricing}
             </Link>
-            <a
-              href="#contact"
-              onClick={(e) => {
-                e.preventDefault();
-                setContactOpen(true);
-              }}
-              className="hover:text-[#1a91f0] transition-colors"
-            >
-              Contact
-            </a>
           </div>
 
-          {/* Right: Vertical Divider, Theme Toggle, Blue Sign In, Solid #1a91f0 CTA */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {/* Right: Vertical Divider, EN/FR Switcher, Theme Toggle, Sign In, Primary CTA */}
+          <div className="flex items-center gap-2 shrink-0">
             <span
               aria-hidden="true"
               className={`hidden lg:block h-5 w-px ${dark ? "bg-slate-700" : "bg-slate-200"}`}
             />
+            <LanguageToggle dark={dark} />
             <button
               type="button"
               onClick={onToggleDark}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
               title={dark ? "Switch to light mode" : "Switch to dark mode"}
-              className={`p-2 rounded-[6px] border transition-colors ${
+              className={`p-2 rounded-[6px] border transition-colors cursor-pointer ${
                 dark
                   ? "border-slate-700 text-amber-400 hover:border-[#1a91f0]"
                   : "border-slate-200 text-slate-600 hover:border-[#1a91f0]"
@@ -480,16 +474,16 @@ export default function HomeLanding({
                   <span className="max-w-[95px] truncate">{displayName}</span>
                 </>
               ) : (
-                "Sign In"
+                t.nav.signIn
               )}
             </Link>
 
             <button
               type="button"
               onClick={() => onOpenEditor()}
-              className="px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap cursor-pointer"
             >
-              Create my resume
+              {t.nav.createResume}
             </button>
 
             <button
@@ -665,12 +659,12 @@ export default function HomeLanding({
               <h1
                 className={`text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-[-0.025em] leading-[1.09] ${headingColor}`}
               >
-                This AI resume builder gets you{" "}
-                <span className="text-[#1a91f0]">noticed faster</span>
+                {t.home.heroTitleLead}{" "}
+                <span className="text-[#1a91f0]">{t.home.heroTitleAccent}</span>
               </h1>
 
               <p className={`text-base sm:text-lg leading-relaxed max-w-xl ${bodyColor}`}>
-                Build a clean, recruiter-ready resume in minutes, check it against 16 ATS rules for free, and tailor your skills to every job description without inventing experience.
+                {t.home.heroSubcopy}
               </p>
 
               {/* Side-by-side CTAs on ONE row */}
@@ -678,9 +672,9 @@ export default function HomeLanding({
                 <button
                   type="button"
                   onClick={() => onOpenEditor()}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm sm:text-[15px] font-bold shadow-sm transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm sm:text-[15px] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Create my resume <ArrowRight size={16} />
+                  {t.home.ctaCreate} <ArrowRight size={16} />
                 </button>
                 <Link
                   href="/resume-checker"
@@ -690,7 +684,7 @@ export default function HomeLanding({
                       : "bg-[#1a91f0]/12 hover:bg-[#1a91f0]/20 text-[#117dd3]"
                   }`}
                 >
-                  <Upload size={15} /> Upload my resume
+                  <Upload size={15} /> {t.home.ctaUpload}
                 </Link>
               </div>
 
@@ -701,14 +695,14 @@ export default function HomeLanding({
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    10 ATS-friendly layouts
+                    {t.home.factLayouts}
                   </span>
                   <span aria-hidden="true" className="opacity-40">
                     ·
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    Free 16-point checker
+                    {t.home.factChecker}
                   </span>
                 </div>
 
@@ -727,8 +721,8 @@ export default function HomeLanding({
                   <span className="w-6 h-6 rounded-full bg-[#1a91f0] group-hover:bg-[#117dd3] text-white flex items-center justify-center transition-transform group-hover:scale-105 shrink-0">
                     <Play size={11} className="fill-white ml-0.5" />
                   </span>
-                  <span>Watch 30-sec walkthrough</span>
-                  <span className={`text-[10px] font-semibold ${bodyColor}`}>· 4 steps</span>
+                  <span>{t.home.walkthroughLabel}</span>
+                  <span className={`text-[10px] font-semibold ${bodyColor}`}>{t.home.walkthroughSteps}</span>
                 </button>
               </div>
             </div>
@@ -761,7 +755,7 @@ export default function HomeLanding({
 
                     <div className="space-y-1.5">
                       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-                        Professional Summary
+                        {t.resumeSections.summary}
                       </p>
                       <p className="text-[10.5px] leading-relaxed text-slate-600">
                         Data Analyst focused on KPI reporting, SQL validation, and automated Google Sheets &amp; Power BI workflows.
@@ -770,7 +764,7 @@ export default function HomeLanding({
 
                     <div className="space-y-1.5">
                       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-                        Key Skills
+                        {t.resumeSections.skills}
                       </p>
                       <div className="flex flex-wrap gap-1">
                         {["SQL", "Excel", "Google Sheets", "Power BI", "KPI Reporting"].map(
@@ -788,7 +782,7 @@ export default function HomeLanding({
 
                     <div className="space-y-1">
                       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-                        Experience Highlight
+                        {t.resumeSections.experience}
                       </p>
                       <p className="text-[10px] text-slate-600 leading-snug">
                         • Built weekly executive KPI dashboards reducing manual reconciliation time by 40%.
@@ -869,10 +863,10 @@ export default function HomeLanding({
         >
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-center">
             {[
-              { icon: <Layers size={16} className="text-[#1a91f0]" />, label: "10 ATS Layouts" },
-              { icon: <FileCheck2 size={16} className="text-emerald-500" />, label: "16-Point Free Checker" },
-              { icon: <Globe size={16} className="text-[#1a91f0]" />, label: "Live Rwanda & Global Jobs" },
-              { icon: <ShieldCheck size={16} className="text-amber-500" />, label: "MoMo & Card Payments" },
+              { icon: <Layers size={16} className="text-[#1a91f0]" />, label: t.home.highlightLayouts },
+              { icon: <FileCheck2 size={16} className="text-emerald-500" />, label: t.home.highlightChecker },
+              { icon: <Globe size={16} className="text-[#1a91f0]" />, label: t.home.highlightJobs },
+              { icon: <ShieldCheck size={16} className="text-amber-500" />, label: t.home.highlightPayments },
             ].map((item) => (
               <div
                 key={item.label}
@@ -899,10 +893,10 @@ export default function HomeLanding({
             <h2
               className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
             >
-              Three steps to <span className="text-[#1a91f0]">hired</span>
+              {t.home.stepsTitleLead} <span className="text-[#1a91f0]">{t.home.stepsTitleAccent}</span>
             </h2>
             <p className={`text-sm sm:text-base ${bodyColor}`}>
-              Go from blank page or rough draft to an ATS-tested, role-tailored resume in minutes.
+              {t.home.stepsSubcopy}
             </p>
           </div>
 
@@ -911,20 +905,20 @@ export default function HomeLanding({
               {
                 step: "1",
                 icon: <Layers size={20} className="text-[#1a91f0]" />,
-                title: "1. Pick a layout or upload your CV",
-                desc: "Start with any of our 10 clean layouts or upload your existing PDF, DOCX, or TXT file to import your details automatically.",
+                title: t.home.step1Title,
+                desc: t.home.step1Desc,
               },
               {
                 step: "2",
                 icon: <Wand2 size={20} className="text-[#1a91f0]" />,
-                title: "2. Tailor to the job description",
-                desc: "Paste any target job posting to see your before → after match score, add verified missing skills in one click, and track your Live Resume Score.",
+                title: t.home.step2Title,
+                desc: t.home.step2Desc,
               },
               {
                 step: "3",
                 icon: <FileDown size={20} className="text-[#1a91f0]" />,
-                title: "3. Download & apply globally",
-                desc: "Export crisp A4 or US Letter PDFs, Word-compatible DOCX, or plain-text TXT and apply directly to Rwanda and international remote openings.",
+                title: t.home.step3Title,
+                desc: t.home.step3Desc,
               },
             ].map((item) => (
               <div
@@ -963,11 +957,11 @@ export default function HomeLanding({
               <h2
                 className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
               >
-                Pick a resume template{" "}
-                <span className="text-[#1a91f0]">recruiters trust</span>
+                {t.home.templatesTitleLead}{" "}
+                <span className="text-[#1a91f0]">{t.home.templatesTitleAccent}</span>
               </h2>
               <p className={`text-sm sm:text-base ${bodyColor}`}>
-                Preview every layout in real time, test color themes right here, and start editing freely. Pure Minimal ATS is 100% free; 9 additional templates unlock with Bosco Plus.
+                {t.home.templatesSubcopy}
               </p>
             </div>
 
@@ -1140,7 +1134,7 @@ export default function HomeLanding({
                           : "bg-[#eff2f9] hover:bg-[#1a91f0] text-[#1e2532] hover:text-white"
                       }`}
                     >
-                      Use this template
+                      {t.home.useTemplate}
                     </button>
                   </div>
                 </div>
@@ -1158,11 +1152,11 @@ export default function HomeLanding({
             <h2
               className={`text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight ${headingColor}`}
             >
-              Get an AI resume review with{" "}
-              <span className="text-[#1a91f0]">practical suggestions</span>
+              {t.home.reviewTitleLead}{" "}
+              <span className="text-[#1a91f0]">{t.home.reviewTitleAccent}</span>
             </h2>
             <p className={`text-sm sm:text-base leading-relaxed ${bodyColor}`}>
-              Already have a CV? Upload it in seconds to run 16 recruiter-focused checks and discover exact point boosts before you apply.
+              {t.home.reviewSubcopy}
             </p>
 
             <div
@@ -1202,7 +1196,7 @@ export default function HomeLanding({
                 href="/resume-checker"
                 className="w-full py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors"
               >
-                Score my resume <ArrowRight size={15} />
+                {t.home.scoreResume} <ArrowRight size={15} />
               </Link>
             </div>
           </div>
@@ -1304,18 +1298,18 @@ export default function HomeLanding({
             {/* Left Column */}
             <div className="lg:col-span-4 space-y-5">
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
-                Explore real role-ready layouts
+                {t.home.showcaseTitleLead} {t.home.showcaseTitleAccent}
               </h2>
               <p className="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
-                Preview how <strong className="text-white">{activeRole?.label}</strong> content flows across clean ATS-friendly templates — then open any layout directly in the full builder.
+                {t.home.showcaseSubcopy}
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onOpenEditor({ roleKey: activeRoleKey })}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-md transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
                 >
-                  Open full builder <ArrowRight size={15} />
+                  {t.home.openFullBuilder} <ArrowRight size={15} />
                 </button>
                 <Link
                   href="/resume-examples"
@@ -1383,11 +1377,11 @@ export default function HomeLanding({
             <h2
               className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
             >
-              Tailor your resume to{" "}
-              <span className="text-[#1a91f0]">each job with AI</span>
+              {t.home.tailorTitleLead}{" "}
+              <span className="text-[#1a91f0]">{t.home.tailorTitleAccent}</span>
             </h2>
             <p className={`text-sm sm:text-base ${bodyColor}`}>
-              Paste any job description inside the editor to uncover missing skills, track your live before → after match score, and add verified skills in one click.
+              {t.home.tailorSubcopy}
             </p>
           </div>
 
@@ -1474,9 +1468,9 @@ export default function HomeLanding({
             <button
               type="button"
               onClick={() => onOpenEditor()}
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm sm:text-[15px] font-bold shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm sm:text-[15px] font-bold shadow-sm transition-colors cursor-pointer"
             >
-              Tailor my resume <ArrowRight size={16} />
+              {t.home.tailorCta} <ArrowRight size={16} />
             </button>
           </div>
         </div>
@@ -1492,18 +1486,18 @@ export default function HomeLanding({
               <h2
                 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${headingColor}`}
               >
-                Rwanda &amp; Global Jobs —{" "}
-                <span className="text-[#1a91f0]">live openings</span>
+                {t.home.jobsTitleLead}{" "}
+                <span className="text-[#1a91f0]">{t.home.jobsTitleAccent}</span>
               </h2>
               <p className={`text-sm ${bodyColor}`}>
-                Fresh local Kigali postings and global remote roles ready for your tailored resume.
+                {t.home.jobsSubcopy}
               </p>
             </div>
             <Link
               href="/jobs"
               className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1a91f0] hover:text-[#117dd3] shrink-0"
             >
-              Browse all live jobs <ArrowRight size={15} />
+              {t.home.browseJobs} <ArrowRight size={15} />
             </Link>
           </div>
 
@@ -1605,12 +1599,12 @@ export default function HomeLanding({
             <h2
               className={`text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight ${headingColor}`}
             >
-              Track every application{" "}
-              <span className="text-[#1a91f0]">in one board</span>
+              {t.home.trackerTitleLead}{" "}
+              <span className="text-[#1a91f0]">{t.home.trackerTitleAccent}</span>
             </h2>
 
             <p className={`text-sm sm:text-base leading-relaxed ${bodyColor}`}>
-              Save live Rwanda &amp; global openings or add roles from LinkedIn, Job in Rwanda, and ReliefWeb. Keep notes, follow-ups, and stages organized from Saved to Offer — stored right in your browser with no login required.
+              {t.home.trackerSubcopy}
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -1639,7 +1633,7 @@ export default function HomeLanding({
                 href="/jobs?tab=tracker"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-xs transition-colors"
               >
-                Open My Tracker <ArrowRight size={15} />
+                {t.home.openTracker} <ArrowRight size={15} />
               </Link>
             </div>
           </div>
@@ -1745,18 +1739,18 @@ export default function HomeLanding({
               <h2
                 className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
               >
-                Need some{" "}
-                <span className="text-[#1a91f0]">expert advice?</span>
+                {t.home.adviceTitleLead}{" "}
+                <span className="text-[#1a91f0]">{t.home.adviceTitleAccent}</span>
               </h2>
               <p className={`text-sm sm:text-base ${bodyColor}`}>
-                Practical, no-fluff guides on writing sharper CAR bullets, ATS layout spacing, portfolios, and landing interviews faster.
+                {t.home.adviceSubcopy}
               </p>
             </div>
             <Link
               href="/resume-help"
               className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1a91f0] hover:text-[#117dd3] shrink-0"
             >
-              View all career guides <ArrowRight size={15} />
+              {t.home.viewGuides} <ArrowRight size={15} />
             </Link>
           </div>
 
@@ -1941,7 +1935,7 @@ export default function HomeLanding({
           <h2
             className={`text-3xl sm:text-4xl font-extrabold tracking-tight text-center mb-10 ${headingColor}`}
           >
-            Frequently Asked Questions
+            {t.home.faqTitle}
           </h2>
 
           <div className="divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800">
@@ -1993,19 +1987,19 @@ export default function HomeLanding({
           <h2
             className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${headingColor}`}
           >
-            Ready to build your{" "}
-            <span className="text-[#1a91f0]">next resume?</span>
+            {t.home.preFooterTitleLead}{" "}
+            <span className="text-[#1a91f0]">{t.home.preFooterTitleAccent}</span>
           </h2>
           <p className={`text-sm sm:text-base max-w-xl mx-auto ${bodyColor}`}>
-            Create an ATS-ready resume from scratch or score your existing CV with our free 16-point checker.
+            {t.home.preFooterSubcopy}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
               type="button"
               onClick={() => onOpenEditor()}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
             >
-              Create my resume <ArrowRight size={15} />
+              {t.home.ctaCreate} <ArrowRight size={15} />
             </button>
             <Link
               href="/resume-checker"
@@ -2015,7 +2009,7 @@ export default function HomeLanding({
                   : "bg-white border-slate-300 text-[#1e2532] hover:border-[#1a91f0] hover:text-[#1a91f0]"
               }`}
             >
-              Score my resume
+              {t.home.scoreResume}
             </Link>
           </div>
         </div>

@@ -37,6 +37,9 @@ import HomeLanding from "@/components/HomeLanding";
 import ShareResumeModal from "@/components/ShareResumeModal";
 import { ExperiencePhraseDrawer, WeakWordHintsPanel } from "@/components/ExperiencePhraseAssistant";
 import VoiceInputButton, { mergeSpokenIntoSummary } from "@/components/VoiceInputButton";
+import LanguageToggle from "@/components/LanguageToggle";
+import { useLanguage } from "@/components/LanguageProvider";
+import { syncSectionLabelsForLocale } from "@/lib/i18n";
 import { useThemeMode } from "@/lib/theme";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
@@ -1424,8 +1427,13 @@ export default function BoscoResumeApp() {
     }
   }, [history.present]);
 
+  const { locale } = useLanguage();
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [sectionLabels, setSectionLabels] = useState<Record<string, string>>(DEFAULT_LABELS);
+  const effectiveSectionLabels = useMemo(
+    () => syncSectionLabelsForLocale(sectionLabels, locale),
+    [sectionLabels, locale]
+  );
   const [customSections, setCustomSections] = useState<CustomSection[]>([]);
   const [saves, setSaves] = useState<SavedResume[]>([]);
   const [savesOpen, setSavesOpen] = useState(false);
@@ -1875,7 +1883,7 @@ export default function BoscoResumeApp() {
                 sectionOrder={DEFAULT_SECTION_ORDER}
                 customSections={[]}
                 showQR={false}
-                labels={DEFAULT_LABELS}
+                labels={effectiveSectionLabels}
                 fontStack={fontStack}
                 densityId="balanced"
                 pageSizeId="a4"
@@ -2012,7 +2020,7 @@ export default function BoscoResumeApp() {
             <RichTextarea
               inputId="editor-field-summary"
               highlighted={highlightedField === "summary"}
-              label={sectionLabels.summary}
+              label={effectiveSectionLabels.summary}
               fieldKey="summary"
               value={data.summary}
               onChange={update}
@@ -2037,7 +2045,7 @@ export default function BoscoResumeApp() {
                 onChangeExperience={(next) => update("experience", next)}
                 onNotify={notify}
               />
-              <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
+              <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={effectiveSectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
               <WeakWordHintsPanel
                 experience={data.experience}
                 dark={dark}
@@ -2045,12 +2053,12 @@ export default function BoscoResumeApp() {
                 onNotify={notify}
               />
             </div>
-            <RichTextarea inputId="editor-field-projects" highlighted={highlightedField === "projects"} label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
-            <RichTextarea inputId="editor-field-achievements" highlighted={highlightedField === "achievements"} label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
-            <div><label htmlFor="editor-field-skills" className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input id="editor-field-skills" value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("skills")}`} /></div>
-            <div><label htmlFor="editor-field-education" className="block text-xs font-bold mb-1">{sectionLabels.education}</label><textarea id="editor-field-education" rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("education")}`} /></div>
-            <div><label htmlFor="editor-field-certifications" className="block text-xs font-bold mb-1">{sectionLabels.certifications}</label><textarea id="editor-field-certifications" rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("certifications")}`} /></div>
-            <div><label htmlFor="editor-field-languages" className="block text-xs font-bold mb-1">{sectionLabels.languages}</label><input id="editor-field-languages" value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("languages")}`} /></div>
+            <RichTextarea inputId="editor-field-projects" highlighted={highlightedField === "projects"} label={effectiveSectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
+            <RichTextarea inputId="editor-field-achievements" highlighted={highlightedField === "achievements"} label={effectiveSectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
+            <div><label htmlFor="editor-field-skills" className="block text-xs font-bold mb-1">{effectiveSectionLabels.skills} (comma separated)</label><input id="editor-field-skills" value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("skills")}`} /></div>
+            <div><label htmlFor="editor-field-education" className="block text-xs font-bold mb-1">{effectiveSectionLabels.education}</label><textarea id="editor-field-education" rows={2} value={data.education} onChange={e => update("education", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("education")}`} /></div>
+            <div><label htmlFor="editor-field-certifications" className="block text-xs font-bold mb-1">{effectiveSectionLabels.certifications}</label><textarea id="editor-field-certifications" rows={2} value={data.certifications} onChange={e => update("certifications", e.target.value)} className={`w-full p-2.5 rounded-xl border text-sm resize-y transition-all ${inputCls} ${fieldHighlightCls("certifications")}`} /></div>
+            <div><label htmlFor="editor-field-languages" className="block text-xs font-bold mb-1">{effectiveSectionLabels.languages}</label><input id="editor-field-languages" value={data.languages} onChange={e => update("languages", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("languages")}`} /></div>
           </div>
         )}
 
@@ -2141,7 +2149,7 @@ export default function BoscoResumeApp() {
                       <div className="flex items-center gap-1.5">
                         <GripVertical size={14} className="text-slate-400 cursor-grab shrink-0" />
                         <input
-                          value={isCustom ? (customObj?.title || "") : (sectionLabels[key] || key)}
+                          value={isCustom ? (customObj?.title || "") : (effectiveSectionLabels[key] || key)}
                           onChange={e => {
                             if (isCustom && customId) {
                               setCustomSections(prev => prev.map(s => s.id === customId ? { ...s, title: e.target.value } : s));
@@ -2184,10 +2192,10 @@ export default function BoscoResumeApp() {
       if (format === "pdf") {
         exportDocumentPDF("resume-document", pageSizeId);
       } else if (format === "docx") {
-        exportResumeDOCX(data, sectionOrder, sectionLabels, customSections);
+        exportResumeDOCX(data, sectionOrder, effectiveSectionLabels, customSections);
         notify("Downloaded Word (.doc)");
       } else {
-        triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, sectionLabels, customSections), "text/plain;charset=utf-8");
+        triggerDownload(`${(data.name || "resume").replace(/\s+/g, "_")}.txt`, buildPlainTextResume(data, sectionOrder, effectiveSectionLabels, customSections), "text/plain;charset=utf-8");
         notify("Downloaded TXT");
       }
     };
@@ -2335,6 +2343,7 @@ export default function BoscoResumeApp() {
             <button type="button" onClick={() => handleDownload("pdf")} className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1 ${currentTemplateUnlocked ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"}`}>
               {currentTemplateUnlocked ? <Download size={13} /> : <Lock size={13} />} PDF
             </button>
+            <LanguageToggle dark={dark} />
             <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark mode" className={`p-2 rounded-lg border ${dark ? "border-slate-700 text-amber-400" : "border-slate-200 text-slate-600"}`}>{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
           </div>
         </header>
@@ -2356,7 +2365,7 @@ export default function BoscoResumeApp() {
                 <ResumeRenderer
                   data={data} preset={activePreset} themeColor={themeColor} photo={photo} showPhoto={showPhoto}
                   sectionOrder={sectionOrder} customSections={customSections} showQR={showQR}
-                  labels={sectionLabels} fontStack={fontStack} densityId={densityId} pageSizeId={pageSizeId}
+                  labels={effectiveSectionLabels} fontStack={fontStack} densityId={densityId} pageSizeId={pageSizeId}
                 />
               </div>
             </div>
@@ -2397,7 +2406,7 @@ export default function BoscoResumeApp() {
           densityId={densityId}
           pageSizeId={pageSizeId}
           sectionOrder={sectionOrder}
-          sectionLabels={sectionLabels}
+          sectionLabels={effectiveSectionLabels}
           customSections={customSections}
           showPhoto={showPhoto}
           photo={photo}

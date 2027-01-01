@@ -36,6 +36,8 @@ import {
   type RecruiterGrade,
 } from "@/lib/resume-score";
 import { useThemeMode } from "@/lib/theme";
+import LanguageToggle from "@/components/LanguageToggle";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const MAX_CLIENT_BYTES = 5 * 1024 * 1024;
 
@@ -114,6 +116,7 @@ export default function ResumeCheckerPage() {
   const resultsRef = useRef<HTMLElement>(null);
 
   const { dark, toggleDark } = useThemeMode();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Upload & analysis state
@@ -265,63 +268,62 @@ export default function ResumeCheckerPage() {
             </span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+          <div className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13px] font-semibold text-[#1e2532] dark:text-slate-200 whitespace-nowrap">
             <Link href="/#templates" className="hover:text-[#7a82f5] transition-colors">
-              Templates
+              {t.nav.templates}
             </Link>
             <Link href="/resume-examples" className="hover:text-[#7a82f5] transition-colors">
-              Resume Examples
+              {t.nav.examples}
             </Link>
-            <Link
-              href="/resume-checker"
-              className="text-[#7a82f5] font-bold inline-flex items-center gap-1"
-            >
-              <FileCheck2 size={13} /> Resume Checker
+            <Link href="/resume-checker" className="text-[#7a82f5] font-bold">
+              {t.nav.resumeChecker}
             </Link>
-            <Link
-              href="/pricing"
-              className="hover:text-[#7a82f5] transition-colors inline-flex items-center gap-1"
-            >
-              <Crown size={13} className="text-amber-500" /> Pricing
+            <Link href="/interview-prep" className="hover:text-[#7a82f5] transition-colors">
+              {t.nav.interviewPrep}
             </Link>
             <Link href="/resume-help" className="hover:text-[#7a82f5] transition-colors">
-              Resume Help
+              {t.nav.resumeHelp}
             </Link>
-            <Link
-              href="/jobs"
-              className="hover:text-[#7a82f5] transition-colors inline-flex items-center gap-1"
-            >
-              <Briefcase size={13} className="text-[#7a82f5]" /> Rwanda &amp; Global Jobs
+            <Link href="/jobs" className="hover:text-[#7a82f5] transition-colors">
+              {t.nav.jobs}
+            </Link>
+            <Link href="/pricing" className="hover:text-[#7a82f5] transition-colors">
+              {t.nav.pricing}
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              aria-hidden="true"
+              className="hidden lg:block h-5 w-px bg-slate-200 dark:bg-slate-700"
+            />
+            <LanguageToggle dark={dark} accent="indigo" />
             <button
               type="button"
               onClick={toggleDark}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
               title={dark ? "Switch to light mode" : "Switch to dark mode"}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-amber-400 hover:border-[#7a82f5] transition-colors"
+              className="p-2 rounded-[6px] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-amber-400 hover:border-[#7a82f5] transition-colors cursor-pointer"
             >
               {dark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             <Link
               href="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-[#1e2532] dark:text-slate-100 hover:border-[#7a82f5] transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[5px] text-[13px] font-bold text-[#7a82f5] hover:text-[#666ee8] whitespace-nowrap"
             >
-              <LogIn size={13} /> Sign In
+              {t.nav.signIn}
             </Link>
             <Link
               href="/"
-              className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#7a82f5] hover:bg-[#666ee8] text-white text-xs font-bold shadow-xs transition-colors"
+              className="px-3.5 py-2 rounded-[5px] bg-[#7a82f5] hover:bg-[#666ee8] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap"
             >
-              Build My Resume
+              {t.nav.createResume}
             </Link>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle menu"
-              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+              className="lg:hidden p-2 rounded-[6px] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
             >
               {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
             </button>
@@ -335,28 +337,42 @@ export default function ResumeCheckerPage() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-[#7a82f5] bg-[#f1f2fe] dark:bg-[#7a82f5]/15"
             >
-              <FileCheck2 size={15} /> Resume Checker
+              <FileCheck2 size={15} /> {t.nav.resumeChecker}
             </Link>
             <Link
               href="/#templates"
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900"
             >
-              Templates
+              {t.nav.templates}
+            </Link>
+            <Link
+              href="/resume-examples"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              {t.nav.examples}
+            </Link>
+            <Link
+              href="/interview-prep"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              <Sparkles size={15} className="text-[#7a82f5]" /> {t.nav.interviewPrep}
             </Link>
             <Link
               href="/pricing"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900"
             >
-              <Crown size={15} className="text-amber-500" /> Pricing
+              <Crown size={15} className="text-amber-500" /> {t.nav.pricing}
             </Link>
             <Link
               href="/jobs"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900"
             >
-              <Briefcase size={15} className="text-[#7a82f5]" /> Rwanda &amp; Global Jobs
+              <Briefcase size={15} className="text-[#7a82f5]" /> {t.nav.jobs}
             </Link>
             <Link
               href="/resume-help"

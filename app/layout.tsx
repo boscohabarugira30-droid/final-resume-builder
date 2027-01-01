@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/components/LanguageProvider";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://final-resume-builder-b9j7.vercel.app";
 
@@ -74,6 +75,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         } else if (t === 'light') {
           document.documentElement.classList.remove('dark');
         }
+        var l = localStorage.getItem('bosco_lang_v1');
+        if (l === 'fr' || l === 'en') {
+          document.documentElement.lang = l;
+        }
       } catch (e) {}
     })();
   `;
@@ -88,7 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        {children}
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );
