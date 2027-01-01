@@ -21,6 +21,7 @@ import {
   type BulletCategoryId,
   type WeakPhraseMatch,
 } from "@/lib/bullet-phrases";
+import VoiceInputButton, { formatSpokenSegment } from "@/components/VoiceInputButton";
 
 interface ExperiencePhraseControlsProps {
   experience: string;
@@ -37,7 +38,7 @@ function renderPhraseWithPlaceholders(text: string, dark: boolean): React.ReactN
       return (
         <span
           key={idx}
-          className={`px-1 py-0.2 rounded font-bold ${
+          className={`px-0.5 rounded-[3px] font-bold ${
             dark
               ? "bg-[#1a91f0]/25 text-[#7ac5ff]"
               : "bg-[#1a91f0]/15 text-[#117dd3]"
@@ -104,26 +105,48 @@ export function ExperiencePhraseDrawer({
     }, 1500);
   };
 
+  const handleVoiceBullet = (rawTranscript: string) => {
+    const formatted = formatSpokenSegment(rawTranscript, "bullets");
+    if (!formatted) return;
+    const lines = formatted.split("\n").filter(Boolean);
+    let nextExp = experience;
+    for (const line of lines) {
+      nextExp = appendBulletToExperience(nextExp, line, safeEntryIdx);
+    }
+    onChangeExperience(nextExp);
+  };
+
   return (
     <div className="space-y-2">
-      {/* Compact Trigger & Live Weak-Word Status Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          data-testid="prewritten-phrases-btn"
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
-            open
-              ? "bg-[#1a91f0] border-[#1a91f0] text-white shadow-2xs"
-              : dark
-              ? "bg-[#1a91f0]/15 border-[#1a91f0]/40 text-[#7ac5ff] hover:bg-[#1a91f0] hover:text-white"
-              : "bg-[#1a91f0]/10 border-[#1a91f0]/30 text-[#117dd3] hover:bg-[#1a91f0] hover:text-white"
-          }`}
-        >
-          <Sparkles size={12} />
-          <span>{open ? "Hide Pre-written Phrases" : "+ Pre-written Phrases"}</span>
-        </button>
+      {/* Compact Trigger, Voice Dictation & Live Weak-Word Status Row */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start gap-1.5">
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            data-testid="prewritten-phrases-btn"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+              open
+                ? "bg-[#1a91f0] border-[#1a91f0] text-white shadow-2xs"
+                : dark
+                ? "bg-[#1a91f0]/15 border-[#1a91f0]/40 text-[#7ac5ff] hover:bg-[#1a91f0] hover:text-white"
+                : "bg-[#1a91f0]/10 border-[#1a91f0]/30 text-[#117dd3] hover:bg-[#1a91f0] hover:text-white"
+            }`}
+          >
+            <Sparkles size={12} />
+            <span>{open ? "Hide Phrases" : "+ Pre-written Phrases"}</span>
+          </button>
+
+          <VoiceInputButton
+            mode="bullets"
+            dark={dark}
+            label="Dictate"
+            testId="voice-experience-btn"
+            onFinalTranscript={handleVoiceBullet}
+            onNotify={onNotify}
+          />
+        </div>
 
         {weakMatches.length > 0 ? (
           <span

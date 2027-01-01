@@ -36,6 +36,7 @@ import JobTailorPanel from "@/components/JobTailorPanel";
 import HomeLanding from "@/components/HomeLanding";
 import ShareResumeModal from "@/components/ShareResumeModal";
 import { ExperiencePhraseDrawer, WeakWordHintsPanel } from "@/components/ExperiencePhraseAssistant";
+import VoiceInputButton, { mergeSpokenIntoSummary } from "@/components/VoiceInputButton";
 import { useThemeMode } from "@/lib/theme";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
@@ -633,10 +634,10 @@ function QRCodeSVG({ value, size = 56, color = "#0f172a" }: { value: string; siz
 
 // ─── Rich Textarea ────────────────────────────────────────────────────────────
 function RichTextarea({
-  label, fieldKey, value, onChange, rows, dark, placeholder, inputId, highlighted = false,
+  label, fieldKey, value, onChange, rows, dark, placeholder, inputId, highlighted = false, headerRight,
 }: {
   label: string; fieldKey: keyof ResumeData; value: string; onChange: (k: keyof ResumeData, v: string) => void;
-  rows: number; dark: boolean; placeholder?: string; inputId?: string; highlighted?: boolean;
+  rows: number; dark: boolean; placeholder?: string; inputId?: string; highlighted?: boolean; headerRight?: React.ReactNode;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const selRef = useRef({ start: 0, end: 0 });
@@ -671,8 +672,11 @@ function RichTextarea({
   const btnCls = `p-1.5 rounded transition-colors ${dark ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"}`;
 
   return (
-    <div>
-      <label htmlFor={inputId} className={`block text-xs font-bold mb-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <label htmlFor={inputId} className={`block text-xs font-bold pt-1 ${dark ? "text-slate-200" : "text-slate-700"}`}>{label}</label>
+        {headerRight}
+      </div>
       <div className={`rounded-xl border overflow-hidden transition-all focus-within:ring-2 focus-within:ring-blue-500/30 ${highlighted ? "ring-2 ring-blue-500 border-blue-500" : (dark ? "border-slate-700" : "border-slate-200")}`}>
         <div className={`flex items-center gap-1 px-2 py-1 border-b ${dark ? "bg-slate-800 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
           <button type="button" aria-label="Bold" className={btnCls} onMouseDown={e => { e.preventDefault(); format("bold"); }}><Bold size={12} /></button>
@@ -2005,7 +2009,26 @@ export default function BoscoResumeApp() {
 
         {editorStep === "content" && (
           <div className="space-y-3.5">
-            <RichTextarea inputId="editor-field-summary" highlighted={highlightedField === "summary"} label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
+            <RichTextarea
+              inputId="editor-field-summary"
+              highlighted={highlightedField === "summary"}
+              label={sectionLabels.summary}
+              fieldKey="summary"
+              value={data.summary}
+              onChange={update}
+              rows={3}
+              dark={dark}
+              headerRight={
+                <VoiceInputButton
+                  mode="paragraph"
+                  dark={dark}
+                  label="Dictate"
+                  testId="voice-summary-btn"
+                  onFinalTranscript={(raw) => update("summary", mergeSpokenIntoSummary(data.summary, raw))}
+                  onNotify={notify}
+                />
+              }
+            />
             <div className="space-y-2">
               <ExperiencePhraseDrawer
                 experience={data.experience}
