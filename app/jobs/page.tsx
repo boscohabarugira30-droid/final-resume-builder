@@ -40,6 +40,8 @@ import {
   type TrackedJob,
 } from "@/lib/job-tracker";
 
+import { useThemeMode } from "@/lib/theme";
+
 interface JobItem {
   id: string;
   title: string;
@@ -54,35 +56,6 @@ interface JobItem {
   url: string;
   tags: string[];
   snippet: string;
-}
-
-const THEME_STORAGE_KEY = "bosco_theme_v1";
-const THEME_EVENT = "bosco-theme-change";
-
-function subscribeTheme(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_STORAGE_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(THEME_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(THEME_EVENT, callback);
-  };
-}
-
-function getThemeSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark";
-  } catch {
-    return false;
-  }
-}
-
-function getServerThemeSnapshot(): boolean {
-  return false;
 }
 
 function subscribeUrlTab(callback: () => void) {
@@ -107,7 +80,7 @@ function getServerTabSnapshot(): "browse" | "tracker" {
 }
 
 export default function LiveJobsPage() {
-  const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const { dark, toggleDark } = useThemeMode();
   const urlTab = useSyncExternalStore(subscribeUrlTab, getUrlTabSnapshot, getServerTabSnapshot);
   const trackedJobs = useSyncExternalStore(
     subscribeTracker,
@@ -141,19 +114,6 @@ export default function LiveJobsPage() {
   const [wlNotes, setWlNotes] = useState("");
   const [wlLoading, setWlLoading] = useState(false);
   const [wlStatus, setWlStatus] = useState<{ ok: boolean; text: string } | null>(null);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
-
-  const toggleDark = () => {
-    const next = !dark;
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
-    } catch {}
-    document.documentElement.classList.toggle("dark", next);
-    window.dispatchEvent(new Event(THEME_EVENT));
-  };
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);

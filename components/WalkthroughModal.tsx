@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -79,7 +80,32 @@ export default function WalkthroughModal({
 }: WalkthroughModalProps) {
   const [idx, setIdx] = useState(0);
 
-  if (!open) return null;
+  const handleClose = useCallback(() => {
+    setIdx(0);
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleClose();
+      } else if (e.key === "ArrowRight") {
+        setIdx((prev) => Math.min(WALKTHROUGH_STEPS.length - 1, prev + 1));
+      } else if (e.key === "ArrowLeft") {
+        setIdx((prev) => Math.max(0, prev - 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, handleClose]);
+
+  if (!open || typeof document === "undefined") return null;
 
   const current = WALKTHROUGH_STEPS[idx];
   const headingColor = dark ? "text-white" : "text-[#1e2532]";
@@ -88,17 +114,18 @@ export default function WalkthroughModal({
     ? "bg-slate-900 border-slate-800 text-slate-100"
     : "bg-white border-slate-200 text-[#1e2532]";
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="30-Second Bosco Resume Walkthrough"
+      aria-labelledby="walkthrough-modal-title"
+      data-testid="walkthrough-modal"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-3xl rounded-3xl border shadow-2xl overflow-hidden ${surfaceCls}`}
+        className={`w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl ${surfaceCls}`}
       >
         {/* Top Modal Header */}
         <div
@@ -111,7 +138,7 @@ export default function WalkthroughModal({
               <Sparkles size={14} />
             </span>
             <div>
-              <p className={`text-sm font-extrabold ${headingColor}`}>
+              <p id="walkthrough-modal-title" className={`text-sm font-extrabold ${headingColor}`}>
                 30-Second Product Walkthrough
               </p>
               <p className={`text-[11px] font-medium ${bodyColor}`}>{current.badge}</p>
@@ -120,9 +147,9 @@ export default function WalkthroughModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close walkthrough"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -345,7 +372,7 @@ export default function WalkthroughModal({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/resume-checker"
-              onClick={onClose}
+              onClick={handleClose}
               className={`px-4 py-2 rounded-[5px] border text-xs font-bold transition-colors ${
                 dark
                   ? "border-slate-700 text-slate-200 hover:border-[#1a91f0]"
@@ -357,16 +384,17 @@ export default function WalkthroughModal({
             <button
               type="button"
               onClick={() => {
-                onClose();
+                handleClose();
                 onOpenEditor();
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs font-bold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
               Create my resume <ArrowRight size={13} />
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

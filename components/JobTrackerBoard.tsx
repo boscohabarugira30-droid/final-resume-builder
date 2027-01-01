@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Briefcase,
@@ -60,6 +61,25 @@ export default function JobTrackerBoard({
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<ApplicationStatus>("saved");
   const [notes, setNotes] = useState("");
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const timer = window.setTimeout(() => {
+      titleInputRef.current?.focus();
+    }, 20);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modalOpen]);
 
   const stats = useMemo(() => computeTrackerStats(items), [items]);
 
@@ -158,7 +178,10 @@ export default function JobTrackerBoard({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors"
+              aria-haspopup="dialog"
+              aria-expanded={modalOpen}
+              data-testid="add-job-manually-btn"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} /> Add Job Manually
             </button>
@@ -179,7 +202,7 @@ export default function JobTrackerBoard({
             <button
               type="button"
               onClick={onBrowseJobs}
-              className="text-[#1a91f0] hover:underline font-bold"
+              className="text-[#1a91f0] hover:underline font-bold cursor-pointer"
             >
               + Save more from Browse Jobs
             </button>
@@ -207,7 +230,9 @@ export default function JobTrackerBoard({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-5 py-3 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-xs transition-colors"
+              aria-haspopup="dialog"
+              aria-expanded={modalOpen}
+              className="inline-flex items-center gap-1.5 px-5 py-3 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} /> Add Job Manually
             </button>
@@ -418,158 +443,194 @@ export default function JobTrackerBoard({
       )}
 
       {/* + Add Job Manually Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setModalOpen(false)}
-        >
+      {modalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl space-y-4 ${panelSurface}`}
+            className="fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-job-modal-title"
+            data-testid="add-job-modal"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className={`text-lg font-extrabold ${headingColor}`}>
-                  Add Job Application
-                </h3>
-                <p className={`text-xs ${mutedColor}`}>
-                  Track roles from LinkedIn, Job in Rwanda, New Times Jobs, ReliefWeb, or MIFOTRA.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleManualSubmit} className="space-y-3.5">
-              <div className="grid sm:grid-cols-2 gap-3">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl space-y-4 ${panelSurface}`}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Role Title *
-                  </label>
-                  <input
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Data Analyst"
-                    className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
-                  />
+                  <h3 id="add-job-modal-title" className={`text-lg font-extrabold ${headingColor}`}>
+                    Add Job Application
+                  </h3>
+                  <p className={`text-xs ${mutedColor}`}>
+                    Track roles from Manual entries, LinkedIn, Job in Rwanda, New Times Jobs, ReliefWeb, or MIFOTRA.
+                  </p>
                 </div>
-                <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Company / Organization *
-                  </label>
-                  <input
-                    required
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="e.g. CleanGrid Africa"
-                    className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Location
-                  </label>
-                  <input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. Kigali, Rwanda or Remote"
-                    className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
-                  />
-                </div>
-                <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Source
-                  </label>
-                  <select
-                    value={source}
-                    onChange={(e) => setSource(e.target.value)}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm font-medium focus:outline-none ${inputCls}`}
-                  >
-                    {EXTERNAL_JOB_SOURCES.map((src) => (
-                      <option key={src} value={src}>
-                        {src}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Job Posting URL (optional)
-                  </label>
-                  <input
-                    type="url"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://..."
-                    className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
-                  />
-                </div>
-                <div>
-                  <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                    Initial Stage
-                  </label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm font-semibold focus:outline-none ${inputCls}`}
-                  >
-                    <option value="saved">Saved</option>
-                    <option value="applied">Applied</option>
-                    <option value="interview">Interview</option>
-                    <option value="offer">Offer</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-xs font-bold mb-1 ${headingColor}`}>
-                  Quick Notes (optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Deadline, recruiter contact, salary range, or tailored CV notes..."
-                  className={`w-full p-2.5 rounded-lg border text-sm resize-y focus:outline-none ${inputCls}`}
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className={`px-4 py-2 rounded-[5px] border text-xs font-bold ${
-                    dark
-                      ? "border-slate-700 text-slate-200 hover:border-slate-500"
-                      : "border-slate-300 text-[#1e2532] hover:border-slate-400"
-                  }`}
+                  aria-label="Close modal"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
-                >
-                  <Plus size={14} /> Add to Tracker
+                  <X size={18} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleManualSubmit} className="space-y-3.5">
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="manual-job-title"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Role Title *
+                    </label>
+                    <input
+                      id="manual-job-title"
+                      ref={titleInputRef}
+                      required
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="e.g. Data Analyst"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="manual-job-company"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Company / Organization *
+                    </label>
+                    <input
+                      id="manual-job-company"
+                      required
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      placeholder="e.g. CleanGrid Africa"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="manual-job-location"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Location
+                    </label>
+                    <input
+                      id="manual-job-location"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="e.g. Kigali, Rwanda or Remote"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="manual-job-source"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Source
+                    </label>
+                    <select
+                      id="manual-job-source"
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                      className={`w-full px-3 py-2 rounded-lg border text-sm font-medium focus:outline-none ${inputCls}`}
+                    >
+                      {EXTERNAL_JOB_SOURCES.map((src) => (
+                        <option key={src} value={src}>
+                          {src}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="manual-job-url"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Job Posting URL (optional)
+                    </label>
+                    <input
+                      id="manual-job-url"
+                      type="url"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder="https://..."
+                      className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none ${inputCls}`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="manual-job-status"
+                      className={`block text-xs font-bold mb-1 ${headingColor}`}
+                    >
+                      Initial Stage
+                    </label>
+                    <select
+                      id="manual-job-status"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
+                      className={`w-full px-3 py-2 rounded-lg border text-sm font-semibold focus:outline-none ${inputCls}`}
+                    >
+                      <option value="saved">Saved</option>
+                      <option value="applied">Applied</option>
+                      <option value="interview">Interview</option>
+                      <option value="offer">Offer</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="manual-job-notes"
+                    className={`block text-xs font-bold mb-1 ${headingColor}`}
+                  >
+                    Quick Notes (optional)
+                  </label>
+                  <textarea
+                    id="manual-job-notes"
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Deadline, recruiter contact, salary range, or tailored CV notes..."
+                    className={`w-full p-2.5 rounded-lg border text-sm resize-y focus:outline-none ${inputCls}`}
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className={`px-4 py-2 rounded-[5px] border text-xs font-bold cursor-pointer ${
+                      dark
+                        ? "border-slate-700 text-slate-200 hover:border-slate-500"
+                        : "border-slate-300 text-[#1e2532] hover:border-slate-400"
+                    }`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} /> Add to Tracker
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

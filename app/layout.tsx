@@ -65,9 +65,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
   };
 
+  const themeInitScript = `
+    (function () {
+      try {
+        var t = localStorage.getItem('bosco_theme_v1') || localStorage.getItem('bosco_theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else if (t === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    })();
+  `;
+
   return (
-    <html lang="en">
-      <body className="bg-[#F8FAFC] text-slate-900 antialiased selection:bg-blue-100">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-100">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -31,35 +31,7 @@ import {
   type ExampleIndustryCategory,
   type ResumeExampleItem,
 } from "@/lib/resume-examples-data";
-
-const THEME_STORAGE_KEY = "bosco_theme_v1";
-const THEME_EVENT = "bosco-theme-change";
-
-function subscribeTheme(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_STORAGE_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(THEME_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(THEME_EVENT, callback);
-  };
-}
-
-function getThemeSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark";
-  } catch {
-    return false;
-  }
-}
-
-function getServerThemeSnapshot(): boolean {
-  return false;
-}
+import { useThemeMode } from "@/lib/theme";
 
 const QUICK_SEARCH_CHIPS = [
   "Data Analyst",
@@ -327,25 +299,12 @@ function MiniResumeThumb({ item }: { item: ResumeExampleItem }) {
 
 export default function ResumeExamplesPage() {
   const router = useRouter();
-  const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const { dark, toggleDark } = useThemeMode();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"All" | ExampleIndustryCategory>("All");
   const [selectedLevel, setSelectedLevel] = useState<"All" | ExampleExperienceLevel>("All");
   const [previewItem, setPreviewItem] = useState<ResumeExampleItem | null>(null);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
-
-  const toggleDark = () => {
-    const next = !dark;
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
-    } catch {}
-    document.documentElement.classList.toggle("dark", next);
-    window.dispatchEvent(new Event(THEME_EVENT));
-  };
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { All: RESUME_EXAMPLES_LIBRARY.length };

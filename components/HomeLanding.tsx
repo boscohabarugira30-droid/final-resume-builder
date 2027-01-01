@@ -705,7 +705,10 @@ export default function HomeLanding({
                 <button
                   type="button"
                   onClick={() => setWalkthroughOpen(true)}
-                  className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-bold transition-all ${
+                  aria-haspopup="dialog"
+                  aria-expanded={walkthroughOpen}
+                  data-testid="walkthrough-trigger"
+                  className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${
                     dark
                       ? "bg-slate-900/90 border-slate-700 text-slate-200 hover:border-[#1a91f0] hover:text-white"
                       : "bg-white border-slate-200/90 text-[#1e2532] hover:border-[#1a91f0] hover:text-[#1a91f0] shadow-2xs"
@@ -1891,14 +1894,15 @@ export default function HomeLanding({
                   How to Land a Job Faster: A 5-Step Modern Application System
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${bodyColor}`}>
-                  Sending 100 identical resumes rarely works. Focus on 2–3 clear target roles, tailor your top third to each job description, apply early, and log every follow-up.
+                  Sending 100 identical resumes rarely works. Focus on 2–3 clear target roles, tailor your top third to each job description, apply early, follow up politely, and track every stage through interviews.
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[
                     "1. Pick Target Roles",
                     "2. Tailor Top Third",
                     "3. Apply Early",
-                    "4. Track Follow-ups",
+                    "4. Follow Up Politely",
+                    "5. Track & Prep Interviews",
                   ].map((stepPill) => (
                     <span
                       key={stepPill}

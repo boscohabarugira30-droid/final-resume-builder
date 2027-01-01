@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useMemo, useEffect, useSyncExternalStore } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -35,32 +35,9 @@ import {
   SAMPLE_JOB_DESCRIPTION,
   type RecruiterGrade,
 } from "@/lib/resume-score";
+import { useThemeMode } from "@/lib/theme";
 
 const MAX_CLIENT_BYTES = 5 * 1024 * 1024;
-const THEME_KEY = "bosco_theme";
-const THEME_EVT = "bosco-theme-change";
-
-function readThemeSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(THEME_KEY) === "dark";
-  } catch {
-    return false;
-  }
-}
-
-function subscribeThemeStore(cb: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_KEY) cb();
-  };
-  window.addEventListener(THEME_EVT, cb);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener(THEME_EVT, cb);
-    window.removeEventListener("storage", onStorage);
-  };
-}
 
 const RATER_STEPS = [
   {
@@ -136,7 +113,7 @@ export default function ResumeCheckerPage() {
   const uploadCardRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
 
-  const dark = useSyncExternalStore(subscribeThemeStore, readThemeSnapshot, () => false);
+  const { dark, toggleDark } = useThemeMode();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Upload & analysis state
@@ -155,20 +132,6 @@ export default function ResumeCheckerPage() {
   // Interactive page sections state
   const [activeStep, setActiveStep] = useState(1);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  // Sync dark mode class on <html>
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
-
-  const toggleDark = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {}
-    window.dispatchEvent(new Event(THEME_EVT));
-  };
 
   const analysis = useMemo(() => {
     if (!rawText) return null;

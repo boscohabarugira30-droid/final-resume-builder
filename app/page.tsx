@@ -34,6 +34,7 @@ import UpgradeModal from "@/components/UpgradeModal";
 import ResumeScoreBar from "@/components/ResumeScoreBar";
 import JobTailorPanel from "@/components/JobTailorPanel";
 import HomeLanding from "@/components/HomeLanding";
+import { useThemeMode } from "@/lib/theme";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
 const PLATFORM_CONFIG = {
@@ -1382,7 +1383,7 @@ export default function BoscoResumeApp() {
   const [photo, setPhoto] = useState<string | null>(SAMPLE_PHOTOS.analyst);
   const [showPhoto, setShowPhoto] = useState(true);
   const [showQR, setShowQR] = useState(false);
-  const [dark, setDark] = useState(false);
+  const { dark, setDark } = useThemeMode();
 
   // Account, Cloud Sync, Paywall & Plan Entitlements State
   const [session, setSession] = useState<AuthSession | null>(null);
