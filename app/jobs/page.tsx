@@ -282,7 +282,7 @@ export default function LiveJobsPage() {
           </Link>
 
           <div
-            className={`hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-semibold whitespace-nowrap ${
+            className={`hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13px] font-semibold whitespace-nowrap ${
               dark ? "text-slate-200" : "text-[#1e2532]"
             }`}
           >
@@ -290,10 +290,13 @@ export default function LiveJobsPage() {
               Templates
             </Link>
             <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
-              Resume Examples
+              Examples
             </Link>
             <Link href="/resume-checker" className="hover:text-[#1a91f0] transition-colors">
               Resume Checker
+            </Link>
+            <Link href="/interview-prep" className="hover:text-[#1a91f0] transition-colors">
+              Interview Prep
             </Link>
             <Link href="/resume-help" className="hover:text-[#1a91f0] transition-colors">
               Resume Help
@@ -377,6 +380,13 @@ export default function LiveJobsPage() {
               className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-900"
             >
               <FileCheck2 size={15} className="text-[#1a91f0]" /> Resume Checker
+            </Link>
+            <Link
+              href="/interview-prep"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              <Sparkles size={15} className="text-[#1a91f0]" /> AI Interview Prep
             </Link>
             <Link
               href="/resume-help"

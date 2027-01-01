@@ -11,6 +11,7 @@ import {
   HardDrive,
   Kanban,
   MapPin,
+  MessageSquare,
   Plus,
   Sparkles,
   StickyNote,
@@ -403,34 +404,50 @@ export default function JobTrackerBoard({
                           />
                         </div>
 
-                        {/* Card Footer: Job Link + Tailor CV */}
+                        {/* Card Footer: Job Link + Prep Interview + Tailor CV */}
                         <div
-                          className={`pt-2.5 border-t flex items-center justify-between gap-2 ${
+                          className={`pt-2.5 border-t space-y-2 ${
                             dark ? "border-slate-800" : "border-slate-100"
                           }`}
                         >
-                          {job.url ? (
-                            <a
-                              href={job.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1a91f0] hover:underline truncate"
+                          <div className="flex items-center justify-between gap-2">
+                            {job.url ? (
+                              <a
+                                href={job.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1a91f0] hover:underline truncate"
+                              >
+                                Posting <ExternalLink size={11} className="shrink-0" />
+                              </a>
+                            ) : (
+                              <span className={`text-[10px] ${mutedColor}`}>Manual entry</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Link
+                              href={`/interview-prep?role=${encodeURIComponent(
+                                job.title
+                              )}&company=${encodeURIComponent(job.company)}`}
+                              className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
+                                dark
+                                  ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-white"
+                                  : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                              }`}
                             >
-                              Posting <ExternalLink size={11} className="shrink-0" />
-                            </a>
-                          ) : (
-                            <span className={`text-[10px] ${mutedColor}`}>Manual entry</span>
-                          )}
-                          <Link
-                            href="/"
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] text-[11px] font-bold transition-colors shrink-0 ${
-                              dark
-                                ? "bg-[#1a91f0]/20 text-[#7ac5ff] hover:bg-[#1a91f0] hover:text-white"
-                                : "bg-[#eff2f9] text-[#117dd3] hover:bg-[#1a91f0] hover:text-white"
-                            }`}
-                          >
-                            <Wand2 size={11} /> Tailor CV
-                          </Link>
+                              <MessageSquare size={11} className="shrink-0" /> Prep Interview
+                            </Link>
+                            <Link
+                              href="/"
+                              className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
+                                dark
+                                  ? "bg-[#1a91f0]/20 text-[#7ac5ff] hover:bg-[#1a91f0] hover:text-white"
+                                  : "bg-[#eff2f9] text-[#117dd3] hover:bg-[#1a91f0] hover:text-white"
+                              }`}
+                            >
+                              <Wand2 size={11} className="shrink-0" /> Tailor CV
+                            </Link>
+                          </div>
                         </div>
                       </article>
                     ))}

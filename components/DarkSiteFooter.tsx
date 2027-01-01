@@ -117,6 +117,11 @@ export default function DarkSiteFooter({
                 </Link>
               </li>
               <li>
+                <Link href="/interview-prep" className="hover:text-[#1a91f0] transition-colors">
+                  AI Interview Prep
+                </Link>
+              </li>
+              <li>
                 <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
                   Resume Examples
                 </Link>
