@@ -25,6 +25,8 @@ import {
   X,
 } from "lucide-react";
 import DarkSiteFooter from "@/components/DarkSiteFooter";
+import LanguageToggle from "@/components/LanguageToggle";
+import { useLanguage } from "@/components/LanguageProvider";
 import VoiceInputButton, { mergeSpokenIntoSummary } from "@/components/VoiceInputButton";
 import {
   generateLocalInterviewDeck,
@@ -93,7 +95,7 @@ function renderPromptWithBrackets(text: string, dark: boolean): React.ReactNode 
           key={idx}
           className={`px-0.5 rounded-[3px] font-bold ${
             dark
-              ? "bg-[#1a91f0]/25 text-[#7ac5ff]"
+              ? "bg-sky-400/20 text-sky-300"
               : "bg-[#1a91f0]/15 text-[#117dd3]"
           }`}
         >
@@ -107,6 +109,7 @@ function renderPromptWithBrackets(text: string, dark: boolean): React.ReactNode 
 
 export default function InterviewPrepPage() {
   const { dark, toggleDark } = useThemeMode();
+  const { t } = useLanguage();
   const urlSearch = useSyncExternalStore(
     subscribeUrlQuery,
     getUrlPrefillSnapshot,
@@ -318,33 +321,34 @@ export default function InterviewPrepPage() {
             }`}
           >
             <Link href="/#templates" className="hover:text-[#1a91f0] transition-colors">
-              Templates
+              {t.nav.templates}
             </Link>
             <Link href="/resume-examples" className="hover:text-[#1a91f0] transition-colors">
-              Examples
+              {t.nav.examples}
             </Link>
             <Link href="/resume-checker" className="hover:text-[#1a91f0] transition-colors">
-              Resume Checker
+              {t.nav.resumeChecker}
             </Link>
             <Link href="/interview-prep" className="text-[#1a91f0] font-bold">
-              Interview Prep
+              {t.nav.interviewPrep}
             </Link>
             <Link href="/resume-help" className="hover:text-[#1a91f0] transition-colors">
-              Resume Help
+              {t.nav.resumeHelp}
             </Link>
             <Link href="/jobs" className="hover:text-[#1a91f0] transition-colors">
-              Jobs
+              {t.nav.jobs}
             </Link>
             <Link href="/pricing" className="hover:text-[#1a91f0] transition-colors">
-              Pricing
+              {t.nav.pricing}
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <span
               aria-hidden="true"
               className={`hidden lg:block h-5 w-px ${dark ? "bg-slate-700" : "bg-slate-200"}`}
             />
+            <LanguageToggle dark={dark} />
             <button
               type="button"
               onClick={toggleDark}
@@ -362,13 +366,13 @@ export default function InterviewPrepPage() {
               href="/login"
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[5px] text-[13px] font-bold text-[#1a91f0] hover:text-[#117dd3] whitespace-nowrap"
             >
-              Sign In
+              {t.nav.signIn}
             </Link>
             <Link
               href="/"
-              className="px-4 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-[5px] bg-[#1a91f0] hover:bg-[#117dd3] text-white text-[13px] font-bold shadow-xs transition-colors whitespace-nowrap"
             >
-              Create my resume
+              {t.nav.createResume}
             </Link>
             <button
               type="button"
@@ -850,7 +854,7 @@ export default function InterviewPrepPage() {
                     </h3>
 
                     {/* Expandable Coaching Accordions */}
-                    <div className="grid sm:grid-cols-2 gap-2.5">
+                    <div className="grid sm:grid-cols-2 gap-2.5 items-start">
                       {/* What interviewers look for */}
                       <div
                         className={`rounded-xl border overflow-hidden ${
