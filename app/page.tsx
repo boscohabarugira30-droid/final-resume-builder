@@ -35,6 +35,7 @@ import ResumeScoreBar from "@/components/ResumeScoreBar";
 import JobTailorPanel from "@/components/JobTailorPanel";
 import HomeLanding from "@/components/HomeLanding";
 import ShareResumeModal from "@/components/ShareResumeModal";
+import { ExperiencePhraseDrawer, WeakWordHintsPanel } from "@/components/ExperiencePhraseAssistant";
 import { useThemeMode } from "@/lib/theme";
 
 // ─── Brand & Platform Config ──────────────────────────────────────────────────
@@ -2005,7 +2006,22 @@ export default function BoscoResumeApp() {
         {editorStep === "content" && (
           <div className="space-y-3.5">
             <RichTextarea inputId="editor-field-summary" highlighted={highlightedField === "summary"} label={sectionLabels.summary} fieldKey="summary" value={data.summary} onChange={update} rows={3} dark={dark} />
-            <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
+            <div className="space-y-2">
+              <ExperiencePhraseDrawer
+                experience={data.experience}
+                targetRole={data.role}
+                dark={dark}
+                onChangeExperience={(next) => update("experience", next)}
+                onNotify={notify}
+              />
+              <RichTextarea inputId="editor-field-experience" highlighted={highlightedField === "experience"} label={sectionLabels.experience} fieldKey="experience" value={data.experience} onChange={update} rows={6} dark={dark} />
+              <WeakWordHintsPanel
+                experience={data.experience}
+                dark={dark}
+                onChangeExperience={(next) => update("experience", next)}
+                onNotify={notify}
+              />
+            </div>
             <RichTextarea inputId="editor-field-projects" highlighted={highlightedField === "projects"} label={sectionLabels.projects} fieldKey="projects" value={data.projects} onChange={update} rows={3} dark={dark} />
             <RichTextarea inputId="editor-field-achievements" highlighted={highlightedField === "achievements"} label={sectionLabels.achievements} fieldKey="achievements" value={data.achievements} onChange={update} rows={3} dark={dark} />
             <div><label htmlFor="editor-field-skills" className="block text-xs font-bold mb-1">{sectionLabels.skills} (comma separated)</label><input id="editor-field-skills" value={data.skills} onChange={e => update("skills", e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-sm transition-all ${inputCls} ${fieldHighlightCls("skills")}`} /></div>
