@@ -12,7 +12,6 @@ import {
   FileCheck2,
   FileText,
   GraduationCap,
-  Heart,
   Layers,
   Lightbulb,
   LogIn,
@@ -24,6 +23,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import DarkSiteFooter from "@/components/DarkSiteFooter";
 import {
   EXAMPLE_CATEGORIES,
   RESUME_EXAMPLES_LIBRARY,
@@ -901,35 +901,8 @@ export default function ResumeExamplesPage() {
         </div>
       </section>
 
-      {/* Dark Footer (#0f141e) */}
-      <footer className="bg-[#0f141e] text-slate-300 py-10 px-4 sm:px-8 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/" className="font-extrabold text-white">
-              Bosco<span className="text-[#1a91f0]">Resume</span>
-            </Link>
-            <Link href="/resume-examples" className="text-[#1a91f0] font-semibold">
-              Resume Examples
-            </Link>
-            <Link href="/resume-checker" className="hover:text-[#1a91f0] font-semibold">
-              Resume Checker
-            </Link>
-            <Link href="/jobs" className="hover:text-[#1a91f0] font-semibold">
-              Rwanda &amp; Global Jobs
-            </Link>
-            <Link href="/resume-help" className="hover:text-[#1a91f0] font-semibold">
-              Resume Help
-            </Link>
-            <Link href="/pricing" className="hover:text-[#1a91f0] font-semibold">
-              Pricing
-            </Link>
-          </div>
-          <span className="inline-flex items-center gap-1 text-slate-400">
-            Built with <Heart size={12} className="text-rose-500 fill-rose-500" /> by{" "}
-            <strong className="text-white">Bosco Habarugira</strong>
-          </span>
-        </div>
-      </footer>
+      {/* Shared Dark 5-Column Footer (#0f141e) */}
+      <DarkSiteFooter />
 
       {/* Detail Preview Modal */}
       {previewItem && (

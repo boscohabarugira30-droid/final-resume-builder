@@ -53,6 +53,7 @@ export const TRACKER_COLUMNS: readonly TrackerColumnDef[] = [
 ] as const;
 
 export const EXTERNAL_JOB_SOURCES: readonly string[] = [
+  "Manual",
   "LinkedIn",
   "Job in Rwanda",
   "New Times Jobs",
@@ -60,7 +61,7 @@ export const EXTERNAL_JOB_SOURCES: readonly string[] = [
   "MIFOTRA",
   "Kora Job Portal",
   "Company Website",
-  "Referral / Other",
+  "Other",
 ] as const;
 
 export const TRACKER_STORAGE_KEY = "bosco_job_tracker_v1";
