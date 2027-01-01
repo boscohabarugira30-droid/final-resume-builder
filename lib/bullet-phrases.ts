@@ -538,6 +538,66 @@ export interface WeakPhraseMatch {
   endOffset: number;
 }
 
+const GERUND_PREFIX_RULES = new Set([
+  "responsible for",
+  "in charge of",
+  "tasked with",
+  "duties included",
+]);
+
+const GERUND_TO_PAST_VERB: Record<string, string> = {
+  managing: "Managed",
+  leading: "Led",
+  coordinating: "Coordinated",
+  building: "Built",
+  developing: "Developed",
+  analyzing: "Analyzed",
+  creating: "Created",
+  maintaining: "Maintained",
+  organizing: "Organized",
+  tracking: "Tracked",
+  supporting: "Supported",
+  delivering: "Delivered",
+  designing: "Designed",
+  preparing: "Prepared",
+  cleaning: "Cleaned",
+  collecting: "Collected",
+  running: "Ran",
+  writing: "Wrote",
+  installing: "Installed",
+  testing: "Tested",
+  monitoring: "Monitored",
+  reviewing: "Reviewed",
+  overseeing: "Oversaw",
+  directing: "Directed",
+  executing: "Executed",
+  processing: "Processed",
+  reconciling: "Reconciled",
+  auditing: "Audited",
+  training: "Trained",
+  conducting: "Conducted",
+  implementing: "Implemented",
+  automating: "Automated",
+  standardizing: "Standardized",
+  resolving: "Resolved",
+  handling: "Handled",
+  facilitating: "Facilitated",
+  launching: "Launched",
+  presenting: "Presented",
+  improving: "Improved",
+  optimizing: "Optimized",
+  documenting: "Documented",
+  updating: "Updated",
+  evaluating: "Evaluated",
+  supervising: "Supervised",
+  assisting: "Supported",
+  helping: "Supported",
+};
+
+const PAST_TO_GERUND: Record<string, string> = Object.fromEntries(
+  Object.entries(GERUND_TO_PAST_VERB).map(([g, p]) => [p.toLowerCase(), g])
+);
+
 export function detectWeakPhrasesInExperience(
   experienceText: string,
   maxMatches = 8
@@ -564,14 +624,39 @@ export function detectWeakPhrasesInExperience(
         let m: RegExpExecArray | null;
         while ((m = re.exec(line)) !== null) {
           const startOffset = charCursor + m.index;
-          const endOffset = startOffset + m[0].length;
+          let matchedText = m[0];
+          let endOffset = startOffset + matchedText.length;
+          let suggestions = [...rule.suggestions];
+
+          // Handle gerunds after "responsible for" / "in charge of" / "tasked with" / "duties included"
+          // e.g. "responsible for managing teams" -> replace "responsible for managing" with "Managed" / "Led" / "Oversaw"
+          if (GERUND_PREFIX_RULES.has(rule.phrase)) {
+            const afterMatch = line.slice(m.index + m[0].length);
+            const gerundMatch = afterMatch.match(/^(\s+)([a-z]+ing)\b/i);
+            if (gerundMatch) {
+              const gerundLower = gerundMatch[2].toLowerCase();
+              const convertedVerb = GERUND_TO_PAST_VERB[gerundLower];
+              if (convertedVerb) {
+                matchedText = m[0] + gerundMatch[0];
+                endOffset = startOffset + matchedText.length;
+                const deduped = [
+                  convertedVerb,
+                  ...rule.suggestions.filter(
+                    (s) => s.toLowerCase() !== convertedVerb.toLowerCase()
+                  ),
+                ];
+                suggestions = deduped.slice(0, 3);
+              }
+            }
+          }
+
           matches.push({
             id: `${startOffset}-${rule.phrase}`,
             lineNumber: i + 1,
             linePreview: trimmed.replace(/^[•\-*]\s*/, "").slice(0, 68),
-            matchedText: m[0],
+            matchedText,
             rulePhrase: rule.phrase,
-            suggestions: rule.suggestions,
+            suggestions,
             reason: rule.reason,
             startOffset,
             endOffset,
@@ -607,9 +692,14 @@ export function applyWeakPhraseReplacement(
     return experienceText;
   }
   const cased = matchCasing(currentSlice, replacement);
-  return (
-    experienceText.slice(0, match.startOffset) +
-    cased +
-    experienceText.slice(match.endOffset)
-  );
+  let tail = experienceText.slice(match.endOffset);
+
+  // Extra safeguard: strip an immediately following duplicate gerund (e.g. "Managed managing")
+  const duplicateGerund = PAST_TO_GERUND[replacement.toLowerCase()];
+  if (duplicateGerund) {
+    const dupRe = new RegExp(`^\\s+${duplicateGerund}\\b`, "i");
+    tail = tail.replace(dupRe, "");
+  }
+
+  return experienceText.slice(0, match.startOffset) + cased + tail;
 }
